@@ -1,0 +1,19 @@
+# 上游二进制输入（约 395 MB，超过 GitHub 单文件 100 MB 限制；由 fetchurl 按 SHA256 获取）
+*.deb
+
+# Nix 构建产物/链接与本地临时文件
+result
+result-*
+.temp/
+__pycache__/
+*.pyc
+
+# 本地验证证据归档（日志、截图、会话 DB 快照等，含测试机与测试账号信息，体积较大）
+evidence/
+
+# 编辑器/系统文件
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/

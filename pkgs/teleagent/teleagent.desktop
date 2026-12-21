@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=TeleAgent
+Exec=@out@/bin/teleagent %U
+Terminal=false
+Type=Application
+Icon=teleagent
+StartupWMClass=teleagent
+StartupNotify=true
+Comment=TeleAgent 星辰超级智能体桌面版
+MimeType=x-scheme-handler/teleai-cowork;
+Categories=Development;
