@@ -189,7 +189,8 @@ def delete_attachment(rid, aid, name):
 def upload_file(rid, path, name):
     url = f"{API}/releases/{rid}/attach_files"
     res = subprocess.run(
-        ["curl", "-sS", "-f", "-X", "POST",
+        ["curl", "-sS", "-f", "-X", "POST", "-H", "Expect:",
+         "--connect-timeout", "30", "--max-time", "900",
          "-F", f"access_token={token}", "-F", f"file=@{path}",
          "-o", "/tmp/gitee-upload.json", "-w", "%{http_code}", url],
         capture_output=True, text=True)
