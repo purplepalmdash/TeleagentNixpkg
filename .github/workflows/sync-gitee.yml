@@ -1,0 +1,43 @@
+name: Sync to Gitee
+
+on:
+  push:
+    branches: [main, 'dev/**', 'release/**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-gitee
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment: GITEE_TOKEN
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push branches and tags to Gitee
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GITEE_TOKEN:-}" ]; then
+            echo "::error::GITEE_TOKEN secret is empty (expected environment secret GITEE_TOKEN)"
+            exit 1
+          fi
+          git fetch --prune origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
+          git config --global url."https://dash1218:${GITEE_TOKEN}@gitee.com/".insteadOf "https://gitee.com/"
+          echo "== push branches"
+          git push "https://gitee.com/dash1218/teleagent-nixpkg.git" 'refs/remotes/origin/*:refs/heads/*' --force
+          echo "== push tags"
+          git push "https://gitee.com/dash1218/teleagent-nixpkg.git" 'refs/tags/*:refs/tags/*' --force
+          echo "== verify"
+          git ls-remote "https://gitee.com/dash1218/teleagent-nixpkg.git" refs/heads/main refs/heads/dev/3.3 refs/heads/release/3.3 refs/tags/v3.3.0 | head -10

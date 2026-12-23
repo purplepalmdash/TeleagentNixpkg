@@ -196,6 +196,8 @@ GitHub Actions:
 
 - **Releases**: [v3.3.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0) (cloud-built with Nix closure asset), [v3.2.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0) (archived)
 
+- **Sync to Gitee**: on push to `main`/`dev/**`/`release/**` or tags `v*`, the environment secret `GITEE_TOKEN` is used to push all branches and tags to Gitee (`dash1218/teleagent-nixpkg`); Release assets are not mirrored via Git.
+
 See [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md) (Chinese) for details.
 
 ## Project Goals

@@ -196,6 +196,8 @@ GitHub Actions：
 
 - **Releases**：[v3.3.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0)（云端构建，含 Nix 闭包资产）、[v3.2.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0)（归档）
 
+- **Sync to Gitee**：push `main`/`dev/**`/`release/**`/tag `v*` 时通过环境 secret `GITEE_TOKEN` 自动把全部分支与标签推送到 Gitee（`dash1218/teleagent-nixpkg`）；Release 附件不随 Git 同步。
+
 详细流程见 [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md)。
 
 ## 项目目标

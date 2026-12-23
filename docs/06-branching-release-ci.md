@@ -61,7 +61,14 @@
 - 本地操作（提 issue/触发 workflow/发布 Release）使用维护者放在仓库外 `~/.config/teleagent-github/github.pat` 的 fine-grained PAT；仓库内不保存任何 token。
 - Gitee 仅作为代码/分支/tag 镜像，不运行 Actions。
 
-## 6. 当前 Releases 与 Actions 实测（2026-12-23）
+## 6. GitHub → Gitee 自动同步
+
+- `.github/workflows/sync-gitee.yml`：在 push `main` / `dev/**` / `release/**` / tag `v*`（或手动 dispatch）时，将 GitHub 上全部分支与标签强制推送到 Gitee（`dash1218/teleagent-nixpkg`）。
+- 认证：GitHub 仓库环境 `GITEE_TOKEN` 下的 Environment secret `GITEE_TOKEN`（Gitee 私人令牌/访问令牌）；工作流 job 通过 `environment: GITEE_TOKEN` 访问该 secret，仓库内不保存任何令牌。
+- 仅同步 Git 数据（branches/tags/commits）；GitHub Release 附件（如闭包 `*.zst`）与 Actions 运行记录不会自动出现在 Gitee，需另用 Gitee OpenAPI 或手动创建 Gitee 发行版。
+- 可通过 Actions 页面 `Sync to Gitee` → `Run workflow` 手动触发一次全量同步。
+
+## 7. 当前 Releases 与 Actions 实测（2026-12-23）
 
 - `v3.3.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0>（Release 工作流云端构建，闭包资产 574,413,872 B；云端产物路径/NAR 与本地一致）。
 - `v3.2.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0>（历史归档，手动补建，附验收报告 PDF 与 3.2 基线）。
