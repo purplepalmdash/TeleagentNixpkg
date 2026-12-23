@@ -17,3 +17,15 @@ evidence/
 *.swo
 .idea/
 .vscode/
+
+# Release workflow / update artifacts
+*.zst
+release-notes.md
+pr-body.md
+update-package.log
+upstream-check.txt
+build-info.txt
+static-check-report.txt
+rebuild-check.txt
+SHA256SUMS.txt
+closure-paths.txt

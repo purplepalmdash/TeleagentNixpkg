@@ -8,11 +8,11 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "teleagent";
-  version = "3.2.0";
+  version = "3.3.0";
 
   src = fetchurl {
     url = "https://cdn01.teleai.com.cn/packages/${finalAttrs.version}/TeleAgent-${finalAttrs.version}-amd64.deb";
-    hash = "sha256-r5RlQ1J25vGmn4eBxQTmbvnvGogNU5lgYpjxAZm1rHQ=";
+    hash = "sha256-fcCnnSyFJQaEN02ncJdY37kBF9Mft+9LWmZ/u6QoyBg=";
   };
 
   nativeBuildInputs = [ dpkg autoPatchelfHook ];
@@ -41,7 +41,7 @@ stdenv.mkDerivation (finalAttrs: {
   dontAutoPatchelf = true;
 
   # 白名单 patchelf：只处理 x86_64 目标 ELF；随包 libEGL/libGLESv2/libvulkan/libffmpeg、
-  # 静态 rg、外架构预编译件（arm64/loong64 rg、arm64/loong64 uiohook）保持原样。
+  # 静态 rg、外架构预编译件（arm64/loong64 rg、arm64/loong64 uiohook/pty）保持原样。
   autoPatchelfFlags = [ "--preserve-origin" ];
 
   unpackPhase = ''
@@ -101,7 +101,8 @@ stdenv.mkDerivation (finalAttrs: {
       "$out/lib/teleagent/resources/python/lib/python3.12/lib-dynload/_crypt.cpython-312-x86_64-linux-gnu.so" \
       "$out/lib/teleagent/resources/python/lib/python3.12/lib-dynload/_tkinter.cpython-312-x86_64-linux-gnu.so" \
       "$out/lib/teleagent/resources/python/lib/python3.12/lib-dynload/_dbm.cpython-312-x86_64-linux-gnu.so" \
-      "$out/lib/teleagent/resources/app.asar.unpacked/node_modules/uiohook-napi/prebuilds/linux-x64/uiohook-napi.node"
+      "$out/lib/teleagent/resources/app.asar.unpacked/node_modules/uiohook-napi/prebuilds/linux-x64/uiohook-napi.node" \
+      "$out/lib/teleagent/resources/app.asar.unpacked/node_modules/node-pty/prebuilds/linux-x64/pty.node"
 
     # 捆绑 tcl 库原 RPATH 为构建机陈旧路径 /tools/deps/lib；其依赖仅 libc/libdl/libm/libpthread，
     # autoPatchelf 无需为其生成 rpath，这里显式清掉陈旧 RPATH（$ORIGIN 指向的本地库由加载方解析）

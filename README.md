@@ -1,20 +1,20 @@
-# TeleAgent 3.2.0（amd64 .deb）→ Nix Flake 打包项目
+# TeleAgent 3.3.0（amd64 .deb）→ Nix Flake 打包项目
 
 **简体中文 | [English](README_EN.md)**
 
-> 状态：**Phase 1–5 全部完成**：可复现 Nix Flake 包、系统安装、运行验证、升级脚本、可选模块与 14 页 PDF 验收报告均已交付；核心用例全部通过，仅余可选后续（Wayland T41、未来版本自更新实测、HM 实机验证）。详见 [docs/05-progress-log.md](docs/05-progress-log.md) 与 [TeleAgent-NixOS-验收报告.pdf](TeleAgent-NixOS-验收报告.pdf)。
-> 输入物料：官方 `TeleAgent-3.2.0-amd64.deb`（394,738,632 字节，sha256 `af946543…99b5ac74`）；仓库不提交该二进制，构建时由 `fetchurl` 按 SHA256 校验自动下载。
+> 状态：**3.3.0 已构建并通过静态检查/复现校验**；3.2.0 归档在分支 `release/3.2`（tag `v3.2.0`），3.3.0 位于 `main` / `release/3.3`（tag `v3.3.0`）。仓库已配置 GitHub Actions（CI 云端构建校验、Release 云端构建与闭包发布、Upstream Watch 每周自动探测上游新版并开 PR）。详见 [CHANGELOG.md](CHANGELOG.md)、[docs/06-branching-release-ci.md](docs/06-branching-release-ci.md)、[docs/05-progress-log.md](docs/05-progress-log.md)。
+> 输入物料：官方 `TeleAgent-3.3.0-amd64.deb`（443,726,744 字节，sha256 `7dc0a79d…b428c818`）；仓库不提交该二进制，构建时由 `fetchurl` 按 SHA256 校验自动下载。3.2.0 归档见 `release/3.2` 分支。
 > 验证环境：NixOS 26.11（x86_64，Xfce+SDDM）；环境搭建与耗时记录见 [test_environment.md](test_environment.md)。完整验证证据（日志/截图/DB 快照，含测试机与测试账号信息）在本地 `evidence/`，已从 Git 排除。
 
 ## 项目目的
 
 官方目前只提供 `.deb` 安装包（面向 Debian/Ubuntu 系发行版：依赖 `dpkg`、可写的 `/opt` 安装目录、setuid 沙箱等）。而 NixOS 没有 `dpkg`/`apt`，系统和 `/nix/store` 都是只读、声明式管理，因此 NixOS 用户无法直接安装或长期维护这个 `.deb`。
 
-本项目的目的就是把 TeleAgent 3.2.0 的官方 `.deb` **可复现地封装为 NixOS 可用的 Nix Flake 包**：保留官方 Electron / Python / Node / ripgrep 运行时，补齐 ELF 依赖并移植启动器逻辑（Wayland→XWayland、输入法、证书、GPU、沙箱、只读权限修复等），让 NixOS 用户可以像普通 Nix 包一样构建、安装（桌面菜单/图标/`teleai-cowork://` 协议）、升级（`scripts/update.sh`）和验证（静态检查/离线重建/验收报告），而不必手工解包 deb 或维护 FHS 容器。
+本项目的目的就是把 TeleAgent 3.3.0 的官方 `.deb` **可复现地封装为 NixOS 可用的 Nix Flake 包**：保留官方 Electron / Python / Node / ripgrep 运行时，补齐 ELF 依赖并移植启动器逻辑（Wayland→XWayland、输入法、证书、GPU、沙箱、只读权限修复等），让 NixOS 用户可以像普通 Nix 包一样构建、安装（桌面菜单/图标/`teleai-cowork://` 协议）、升级（`scripts/update.sh`）和验证（静态检查/离线重建/验收报告），而不必手工解包 deb 或维护 FHS 容器。
 
 ## 界面预览
 
-![TeleAgent 3.2.0 在 NixOS 26.11 测试机上运行（Xfce 4.20 / X11 + neofetch）](docs/assets/teleagent-nixos-neofetch.jpg)
+![TeleAgent 在 NixOS 26.11 测试机上运行（Xfce 4.20 / X11 + neofetch）](docs/assets/teleagent-nixos-neofetch.jpg)
 
 > 测试机 NixOS 26.11（Xfce / X11）上的实际运行截图：背景为 TeleAgent 应用内的工具调用结果，终端中运行 `neofetch` 展示系统信息。
 
@@ -136,7 +136,7 @@ teleagent
 xdg-open 'teleai-cowork://test'
 
 # 升级到官方新版本（下载新 deb → 更新哈希 → 生成新基线 → 构建 → 静态检查 → flake check）
-bash scripts/update.sh 3.2.1
+bash scripts/update.sh 3.3.1
 sudo nixos-rebuild switch --flake .#myhost    # 或你自己的重建命令（overlay/渠道方式用 nixos-rebuild switch）
 
 # 自检：在线/离线/干净目录重建 + nix flake check + 体积（需在仓库根目录执行）
@@ -177,7 +177,24 @@ bash tests/repro-build.sh
 - **平台**：仅 `x86_64-linux`；包体约 1.2 GiB（闭包约 1.45 GiB）。Electron 43.1.0 运行时不可替换为 nixpkgs 的 electron。
 - **Wayland / 输入法**：Wayland 会话下 wrapper 会自动加 `--ozone-platform=x11` 并推导 `GTK_IM_MODULE`；所有命令行/桌面启动均需图形会话。
 - **数据位置**：首次启动生成 `~/.config/TeleAgent`、`~/.local/share/TeleAgent`；wrapper 已处理 Nix store 只读权限拷贝问题，卸载包不会删除用户数据。
-- **应用运行异常时**：日志在 `~/.local/share/TeleAgent/logs/`；静态自检可用 `bash tests/static-check.sh result tests/baseline-3.2.0.filelist`（需要 `patchelf`、`binutils`，脚本会自动在 `/nix/store` 查找）。
+- **应用运行异常时**：日志在 `~/.local/share/TeleAgent/logs/`；静态自检可用 `bash tests/static-check.sh result`（自动按当前包版本选择基线与 asar 校验文件；需要 `patchelf`、`binutils`，脚本会自动在 `/nix/store` 查找）。
+
+## 分支、Release 与自动化
+
+| 分支 / 标签 | 说明 |
+| --- | --- |
+| `main` | 最新稳定版本（当前 3.3.0） |
+| `release/3.2` | 3.2.0 交付归档（tag `v3.2.0`） |
+| `release/3.3` | 3.3.0 交付分支（tag `v3.3.0`） |
+| `dev/<version>` | 上游新版本开发分支；由 `Upstream Watch` 自动创建并提 PR（`scripts/update.sh` 完成更新+构建+静态检查） |
+
+GitHub Actions：
+
+- **CI**：push/PR 时云端 `nix build .#teleagent` + `tests/static-check.sh` + `nix flake check --offline`；
+- **Release**：推送 tag `v*`（或手动 `workflow_dispatch` 指定 tag）时云端构建、离线重建校验、导出 Nix 闭包 `teleagent-<version>-x86_64-linux.closure.zst` 并创建/更新 GitHub Release 与资产；
+- **Upstream Watch**：每周一 UTC 03:17 用 `scripts/check-upstream.sh` 探测官方 CDN 新版本，自动在 `dev/<version>` 上执行 `scripts/update.sh` 并开 PR。
+
+详细流程见 [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md)。
 
 ## 项目目标
 
@@ -195,14 +212,17 @@ bash tests/repro-build.sh
 | [docs/02-action-plan.md](docs/02-action-plan.md) | 行动文件：分阶段操作清单（命令草案、检查点、失败回退）；Phase 1–5 已执行，详见进度记录 |
 | [docs/03-verification-plan.md](docs/03-verification-plan.md) | 验证文件：验证策略、环境矩阵、测试用例表、自动检查项、通过判定 |
 | [docs/04-project-files.md](docs/04-project-files.md) | 项目文件：目标仓库目录树、各文件职责、核心 Nix/包装脚本设计草案、deb→Nix 映射 |
-| [docs/05-progress-log.md](docs/05-progress-log.md) | 进度记录：Phase 1–5 执行时间线、踩坑与修复、门禁结果、验证证据索引 |
-| [TeleAgent-NixOS-验收报告.pdf](TeleAgent-NixOS-验收报告.pdf) | 14 页 PDF 验收报告：结论、方案、构建/复现、静态检查、运行验证（含登录后工具调用）、维护脚本与模块、限制与证据索引 |
+| [docs/05-progress-log.md](docs/05-progress-log.md) | 进度记录：Phase 1–5 与 3.3.0 更新的执行时间线、踩坑与修复、门禁结果、验证证据索引 |
+| [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md) | 分支模型（main / dev / release / tag）、GitHub Actions 工作流、云端产物与长期自动跟踪机制 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本更新记录（v3.3.0、v3.2.0）与验证锚点 |
+| [docs/releases/3.3.0.md](docs/releases/3.3.0.md) / [3.2.0.md](docs/releases/3.2.0.md) | 各版本 Release 说明与上游差异/验证结果 |
+| [TeleAgent-NixOS-验收报告.pdf](TeleAgent-NixOS-验收报告.pdf) | 3.2.0 的 14 页 PDF 验收报告（历史归档；3.3.0 验证结果见 release 说明与 CHANGELOG） |
 | [test_environment.md](test_environment.md) | 测试环境记录：NixOS 测试机图形界面搭建步骤、耗时、验证证据与使用备忘（含测试机配置样例） |
 
 ## 勘察关键结论（已实测）
 
-- 实际形态：**Electron 43.1.0（Chrome 150）应用**。主程序 `teleagent` 219 MB、`app.asar` 244 MB，内嵌 **Python 3.12.13**（341 MB）、**Node 24.18.0**（132 MB）、静态 `ripgrep 14.1.1`（30 MB）、原生模块 `uiohook-napi`、`node-pty`。
-- 全包只有 **24 个 ELF 文件**，其余为 JS/资源；修 ELF 依赖的工程量可控。
+- 实际形态：**Electron 43.1.0（Chrome 150）应用**。3.3.0 中主程序 `teleagent` 约 219 MB、`app.asar` 约 273 MB，内嵌 **Python 3.12.13**、**Node 24.18.0**、静态 `ripgrep 14.1.1`、原生模块 `uiohook-napi` 与 `node-pty`（3.3.0 新增 Linux x64/arm64 pty 预编译）。
+- 3.3.0 共 **27 个 ELF 文件**（x86_64 25 个进入静态扫描），其余为 JS/资源；修 ELF 依赖的工程量可控（11 个白名单 ELF 被 patchelf 改写）。
 - 主程序 RPATH 为 `$ORIGIN`，依赖约 34 个系统库；`chrome-sandbox` 依赖 deb postinst 设 setuid（root 4755），**Nix store 内不能保留 setuid**，需要包装脚本策略处理。
 - deb 的 postinst 生成 `/opt/TeleAgent/teleagent-launcher`，内含三段逻辑：Wayland 强制 XWayland、GTK 输入法模块补齐、aarch64 Mali `libgbm` 修复。Nix 包必须把这套逻辑搬进包装脚本。
 - 应用带 `app-update.yml`（electron-updater，generic 源），在 NixOS 上**自更新路径不可用**（不可写 store、无 dpkg），需在验证阶段确认其触发条件并关闭或隔离。
@@ -210,14 +230,12 @@ bash tests/repro-build.sh
 - 主进程含 bytenode 字节码（`.jsc`），与 Electron/V8 版本强绑定 → **不能替换成 nixpkgs 的 electron 运行时**，应沿用包内自带的 `teleagent` 二进制并做 ELF 修补。
 - 许可标注 `unknown`（厂商：中电信人工智能科技（北京）有限公司），属非自由软件 → 只能放在**私有 flake / overlay**，不进入 nixpkgs 官方仓库。
 
-## 当前状态与下一步
+## 当前状态
 
-- **已完成**：`flake.nix`/`flake.lock`（锁定 nixpkgs `dd3cfcafd316…`，输出 package/overlay/check/nixosModules/homeModules）、`pkgs/teleagent/{default.nix,launcher.sh,teleagent.desktop}`、`tests/{baseline-3.2.0.filelist,compare-baseline.sh,gen-baseline.sh,static-check.sh,repro-build.sh}`、`scripts/update.sh`、`modules/{nixos,home-manager}/teleagent.nix`；测试机当前产物 `/nix/store/5pfpqrg6mggb3xamkms7zv3m2zr65pg3-teleagent-3.2.0`（包体 1.2 GiB，闭包 1.5 GiB，NAR `sha256-HaF//+f5rInEnSj2LbgqX8r13/+v7AbqApeToGcjjZQ=`，含 GPU 与只读权限两个 wrapper 修复），静态检查与 flake check 全 PASS。
-- **已完成（P3/复现）**：`flake.nix` 含 `checks.x86_64-linux.static-check`；`tests/repro-build.sh` 一键复现检查（在线/离线/干净目录 `--rebuild`、`nix flake check --offline`）在最终产物上重跑全 PASS（NAR 哈希前后一致）。
-- **已完成（P4 主体）**：overlay 安装到系统 profile，菜单/图标/终端启动/`teleai-cowork://` 冷热唤端/单实例/退出清理/托盘/运行时解压/捆绑 Python+Node+ripgrep 组件/HTTPS 全部验证；修复 GPU ANGLE（wrapper 注入 `LD_LIBRARY_PATH` 指向 libglvnd）与只读拷贝 EACCES（wrapper 启动前 `chmod -R u+w ~/.config/TeleAgent`）两个 NixOS 特有问题。
-- **已完成（P4 收尾）**：用户登录后补测应用内对话（`TELEAGENT_OK_42` 回复）与工具调用链（`exec_command`/`write`/`rg`：Python 3.12.13、Node 24.18.0、ripgrep 14.1.1、`#!/usr/bin/env python3` 脚本执行、HTTPS 200、文件写入用户工作空间）全部 PASS，证据见本地归档 `evidence/p4-20261221/`（不随 Git 发布）。
-- **已完成（P5）**：`scripts/update.sh`（3.2.0 全流程演练 25.6 s、失败回滚演练通过）、`tests/gen-baseline.sh`（重生成基线逐字节一致）、NixOS 模块（求值 + 实机 dry-build 通过）/ Home-Manager 模块（语法通过）、14 页 PDF 验收报告 `TeleAgent-NixOS-验收报告.pdf`。
-- **可选未做**：Wayland 会话（T41）需另装 compositor；自动更新未来版本 in-app 模式、文件对话框/桌宠目检未覆盖；Home-Manager 模块未在真实 HM 环境执行。
-- **仓库说明**：`TeleAgent-*.deb`、`result*`、`.temp/` 与 `evidence/` 已在 `.gitignore` 中排除；验收报告、文档与源码/脚本/基线随仓库提交。
+- **3.3.0（当前主线）**：`/nix/store/xdamimiabnz3i3zvndf8rx4jxlx77ipm-teleagent-3.3.0`（derivation `/nix/store/385mrz97njyqi2qf2qwc4w7xsasfrh8c-teleagent-3.3.0.drv`，NAR `sha256-S43fyAnuZMNZgywrhr4lMQkn33B3YqncTaCc90M0Jik=`，包体 1.2 GiB / 闭包 1,582,444,960 字节）；新基线 `tests/baseline-3.3.0.filelist`（5510 项：824 目录 / 4675 文件 / 11 软链）与 `tests/asar-3.3.0.sha256`（`5689ecb0…40e4`）；静态检查 10 项 PASS、`tests/repro-build.sh` PASS（1 m 17 s）；测试机 `nixos-rebuild switch --offline` 切换到 3.3.0 并启动冒烟通过（无 ANGLE 错误）。
+- **3.2.0（已归档）**：tag `v3.2.0`、分支 `release/3.2`；产物 `/nix/store/5pfpqrg6mggb3xamkms7zv3m2zr65pg3-teleagent-3.2.0`，NAR `sha256-HaF//+f5rInEnSj2LbgqX8r13/+v7AbqApeToGcjjZQ=`；验收报告 `TeleAgent-NixOS-验收报告.pdf` 保留为历史归档。
+- **工程化**：`scripts/update.sh`、`tests/gen-baseline.sh`（自动生成 baseline + asar 校验）、`scripts/check-upstream.sh`、`.github/workflows/{ci,release,upstream-watch}.yml`、NixOS/Home-Manager 可选模块。
+- **可选未做**：Wayland 会话（T41）需另装 compositor；未来版本 in-app 自更新实测；Home-Manager 模块未在真实 HM 环境执行；3.3.0 的独立 PDF 验收报告（当前沿用 3.2 历史报告 + 3.3 release 说明）。
+- **仓库说明**：`TeleAgent-*.deb`、`result*`、`.temp/` 与 `evidence/` 已在 `.gitignore` 中排除；源码/脚本/基线/文档/工作流随仓库提交。
 
 > AI生成

@@ -5,7 +5,8 @@ set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:-$(readlink -f result)}
-base=${2:-"$here/baseline-3.2.0.filelist"}
+pkg_version=$(sed -n 's/^[[:space:]]*version = "\([^"]*\)";/\1/p' "$here/../pkgs/teleagent/default.nix" | head -1)
+base=${2:-"$here/baseline-${pkg_version}.filelist"}
 root="$out/lib/teleagent"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

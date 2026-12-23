@@ -1,20 +1,20 @@
-# TeleAgent 3.2.0 (amd64 .deb) → Nix Flake for NixOS
+# TeleAgent 3.3.0 (amd64 .deb) → Nix Flake for NixOS
 
 **English | [简体中文](README.md)**
 
-> Status: **Phases 1–5 complete** — reproducible Nix Flake package, system installation, runtime verification, upgrade script, optional modules, and a 14-page PDF acceptance report are all delivered. Core test cases pass; only optional follow-ups remain (Wayland T41, future in-app update verification, real Home-Manager test). See [docs/05-progress-log.md](docs/05-progress-log.md) and [TeleAgent-NixOS-验收报告.pdf](TeleAgent-NixOS-验收报告.pdf) (Chinese).
-> Input artifact: official `TeleAgent-3.2.0-amd64.deb` (394,738,632 bytes, sha256 `af946543…99b5ac74`). This binary is **not** committed to the repo; the build fetches it automatically via `fetchurl` with SHA-256 verification.
+> Status: **3.3.0 built and passing static checks / reproducibility**; 3.2.0 is archived on branch `release/3.2` (tag `v3.2.0`), while 3.3.0 lives on `main` / `release/3.3` (tag `v3.3.0`). GitHub Actions are configured for cloud CI builds, cloud Release builds + closure assets, and a weekly Upstream Watch that opens PRs for new upstream versions. See [CHANGELOG.md](CHANGELOG.md), [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md) (Chinese), and [docs/05-progress-log.md](docs/05-progress-log.md).
+> Input artifact: official `TeleAgent-3.3.0-amd64.deb` (443,726,744 bytes, sha256 `7dc0a79d…b428c818`). This binary is **not** committed to the repo; the build fetches it automatically via `fetchurl` with SHA-256 verification. The 3.2.0 archive is on branch `release/3.2`.
 > Verification environment: NixOS 26.11 (x86_64, Xfce+SDDM); setup and timing notes: [test_environment.md](test_environment.md) (Chinese). Full verification evidence (logs, screenshots, DB snapshots with test-machine/test-account details) is kept locally in `evidence/` and excluded from Git.
 
 ## Project Purpose
 
 The upstream project currently ships only a `.deb` package (built for Debian/Ubuntu-style distributions: it relies on `dpkg`, a writable `/opt` install tree, a setuid sandbox helper, etc.). NixOS has no `dpkg`/`apt`, and both the system and `/nix/store` are read-only and declaratively managed, so NixOS users cannot install or maintain this `.deb` directly.
 
-The purpose of this project is to **reproducibly package the official TeleAgent 3.2.0 `.deb` as a Nix Flake package for NixOS**: keep the bundled Electron / Python / Node / ripgrep runtimes, patch ELF dependencies and port the launcher logic (Wayland→XWayland, input method, certificates, GPU, sandbox, read-only permission fixes, etc.), so NixOS users can build, install (desktop menu/icons/`teleai-cowork://` protocol), upgrade (`scripts/update.sh`) and verify (static checks/offline rebuild/acceptance report) just like any other Nix package — without manually unpacking the deb or maintaining an FHS container.
+The purpose of this project is to **reproducibly package the official TeleAgent 3.3.0 `.deb` as a Nix Flake package for NixOS**: keep the bundled Electron / Python / Node / ripgrep runtimes, patch ELF dependencies and port the launcher logic (Wayland→XWayland, input method, certificates, GPU, sandbox, read-only permission fixes, etc.), so NixOS users can build, install (desktop menu/icons/`teleai-cowork://` protocol), upgrade (`scripts/update.sh`) and verify (static checks/offline rebuild/acceptance report) just like any other Nix package — without manually unpacking the deb or maintaining an FHS container.
 
 ## Screenshot
 
-![TeleAgent 3.2.0 running on a NixOS 26.11 test machine (Xfce 4.20 / X11 + neofetch)](docs/assets/teleagent-nixos-neofetch.jpg)
+![TeleAgent running on a NixOS 26.11 test machine (Xfce 4.20 / X11 + neofetch)](docs/assets/teleagent-nixos-neofetch.jpg)
 
 > Actual screenshot on the NixOS 26.11 (Xfce / X11) test machine: TeleAgent is showing tool-call results in the background, with `neofetch` running in a terminal.
 
@@ -136,7 +136,7 @@ teleagent
 xdg-open 'teleai-cowork://test'
 
 # Upgrade to a new official version (download deb → update hash → generate baseline → build → static check → flake check)
-bash scripts/update.sh 3.2.1
+bash scripts/update.sh 3.3.1
 sudo nixos-rebuild switch --flake .#myhost    # or your own rebuild command (nixos-rebuild switch for overlay/channel setups)
 
 # Self-check: online/offline/clean-dir rebuilds + nix flake check + size (run from repo root)
@@ -177,7 +177,24 @@ bash tests/repro-build.sh
 - **Platform**: `x86_64-linux` only; package is ~1.2 GiB (closure ~1.45 GiB). The bundled Electron 43.1.0 runtime cannot be replaced with nixpkgs' electron.
 - **Wayland / input method**: under a Wayland session the wrapper adds `--ozone-platform=x11` and infers `GTK_IM_MODULE`. A graphical session is required for all launch paths.
 - **Data locations**: first launch creates `~/.config/TeleAgent` and `~/.local/share/TeleAgent`; the wrapper handles read-only permission copies from the Nix store, and removing the package does not delete user data.
-- **Troubleshooting**: logs are under `~/.local/share/TeleAgent/logs/`; static self-check: `bash tests/static-check.sh result tests/baseline-3.2.0.filelist` (requires `patchelf` and `binutils`; the script locates them in `/nix/store` automatically).
+- **Troubleshooting**: logs are under `~/.local/share/TeleAgent/logs/`; static self-check: `bash tests/static-check.sh result` (automatically picks the baseline and asar metadata for the current package version; requires `patchelf` and `binutils`; the script locates them in `/nix/store` automatically).
+
+## Branches, Releases & Automation
+
+| Branch / Tag | Purpose |
+| --- | --- |
+| `main` | Latest stable (currently 3.3.0) |
+| `release/3.2` | Archived 3.2.0 delivery branch (tag `v3.2.0`) |
+| `release/3.3` | 3.3.0 delivery branch (tag `v3.3.0`) |
+| `dev/<version>` | Per-upstream-version development branches; `Upstream Watch` creates them and opens a PR after `scripts/update.sh` builds and validates the update |
+
+GitHub Actions:
+
+- **CI**: on push/PR, cloud `nix build .#teleagent` + `tests/static-check.sh` + `nix flake check --offline`;
+- **Release**: on `v*` tag push (or manual `workflow_dispatch` with a tag), cloud build + offline rebuild check + Nix closure export `teleagent-<version>-x86_64-linux.closure.zst` + GitHub Release creation/update with assets;
+- **Upstream Watch**: weekly (Mon 03:17 UTC) probes the official CDN via `scripts/check-upstream.sh`; on a newer version it runs `scripts/update.sh` on `dev/<version>` and opens a PR.
+
+See [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md) (Chinese) for details.
 
 ## Project Goals
 
@@ -197,14 +214,17 @@ Reproducibly package the official deb release as a Nix package for NixOS (privat
 | [docs/02-action-plan.md](docs/02-action-plan.md) | Action plan: phased checklists, gates, rollback steps (Phases 1–5 executed) |
 | [docs/03-verification-plan.md](docs/03-verification-plan.md) | Verification plan: strategy, environment matrix, T00–T63 test cases, automated checks |
 | [docs/04-project-files.md](docs/04-project-files.md) | Project files: repo layout, file responsibilities, Nix/wrapper design drafts, deb→Nix mapping |
-| [docs/05-progress-log.md](docs/05-progress-log.md) | Progress log: Phase 1–5 timeline, pitfalls and fixes, gate results, evidence index |
-| [TeleAgent-NixOS-验收报告.pdf](TeleAgent-NixOS-验收报告.pdf) | 14-page PDF acceptance report (Chinese): conclusions, design, build/reproducibility, static checks, runtime verification, maintenance scripts and modules, limitations, evidence index |
+| [docs/05-progress-log.md](docs/05-progress-log.md) | Progress log: Phase 1–5 + 3.3.0 timeline, pitfalls and fixes, gate results, evidence index |
+| [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md) | Branch model (main / dev / release / tag), GitHub Actions workflows, cloud artifacts, long-term upstream tracking |
+| [CHANGELOG.md](CHANGELOG.md) | Version history (v3.3.0, v3.2.0) and verification anchors |
+| [docs/releases/3.3.0.md](docs/releases/3.3.0.md) / [3.2.0.md](docs/releases/3.2.0.md) | Release notes with upstream changes and verification results |
+| [TeleAgent-NixOS-验收报告.pdf](TeleAgent-NixOS-验收报告.pdf) | 14-page PDF acceptance report for 3.2.0 (historical archive; see release notes/CHANGELOG for 3.3.0) |
 | [test_environment.md](test_environment.md) | Test environment record: NixOS test machine GUI setup, timing, verification evidence and usage notes |
 
 ## Key Package Findings (verified)
 
-- Form factor: **Electron 43.1.0 (Chrome 150) app**. Main binary `teleagent` is 219 MB, `app.asar` 244 MB, bundling **Python 3.12.13** (341 MB), **Node 24.18.0** (132 MB), static `ripgrep 14.1.1` (30 MB), plus native modules `uiohook-napi` and `node-pty`.
-- Only **24 ELF files** in the package; everything else is JS/resources, so ELF patching is manageable.
+- Form factor: **Electron 43.1.0 (Chrome 150) app**. In 3.3.0, main binary `teleagent` is ~219 MB, `app.asar` ~273 MB, bundling **Python 3.12.13**, **Node 24.18.0**, static `ripgrep 14.1.1`, plus native modules `uiohook-napi` and `node-pty` (3.3.0 adds Linux x64/arm64 pty prebuilds).
+- 3.3.0 contains **27 ELF files** (25 x86_64 files scanned); everything else is JS/resources, so ELF patching is manageable (11 whitelisted ELF files patched).
 - The main binary's RPATH is `$ORIGIN` and it needs ~34 system libraries; `chrome-sandbox` expects setuid (root 4755) set by the deb postinst, which **cannot be preserved in the Nix store**, so the wrapper handles sandbox policy instead.
 - The deb postinst generates `/opt/TeleAgent/teleagent-launcher` with three pieces of logic: forcing XWayland on Wayland, filling in the GTK input method module, and an aarch64 Mali `libgbm` fix. All of this is ported into the Nix wrapper.
 - The app ships `app-update.yml` (electron-updater, generic provider); on NixOS the **in-app update path is unusable** (read-only store, no dpkg), so upgrade via `scripts/update.sh` instead.
@@ -212,14 +232,12 @@ Reproducibly package the official deb release as a Nix package for NixOS (privat
 - The main process contains bytenode bytecode (`.jsc`) tightly coupled to the Electron/V8 version, so the **bundled `teleagent` binary is kept and patched** rather than replacing it with nixpkgs' electron.
 - License is `unknown` (proprietary, China Telecom AI), so this is a **private flake / overlay**, not intended for nixpkgs mainline.
 
-## Current Status & Next Steps
+## Current Status
 
-- **Done**: `flake.nix` / `flake.lock` (nixpkgs pinned to `dd3cfcafd316…`; outputs packages/overlay/checks/nixosModules/homeModules), `pkgs/teleagent/{default.nix,launcher.sh,teleagent.desktop}`, `tests/{baseline-3.2.0.filelist,compare-baseline.sh,gen-baseline.sh,static-check.sh,repro-build.sh}`, `scripts/update.sh`, `modules/{nixos,home-manager}/teleagent.nix`; final artifact on the test machine `/nix/store/5pfpqrg6mggb3xamkms7zv3m2zr65pg3-teleagent-3.2.0` (package 1.2 GiB, closure 1.5 GiB, NAR `sha256-HaF//+f5rInEnSj2LbgqX8r13/+v7AbqApeToGcjjZQ=`, includes GPU and read-only permission wrapper fixes); static checks and `nix flake check` pass.
-- **Done (reproducibility)**: `checks.x86_64-linux.static-check` runs `tests/static-check.sh` in the build sandbox; `tests/repro-build.sh` covers online/offline/clean-directory `--rebuild`, `nix flake check --offline`; final artifact passes with unchanged NAR hash.
-- **Done (runtime)**: overlay install into the system profile; menu/icons, terminal launch, `teleai-cowork://` warm/cold protocol activation, single instance, clean exit, tray, runtime extraction, bundled Python+Node+ripgrep components, HTTPS all verified; fixed two NixOS-specific issues (GPU ANGLE `libGL` via `LD_LIBRARY_PATH` in the wrapper; read-only copied permissions causing plugin sync EACCES via `chmod -R u+w ~/.config/TeleAgent`).
-- **Done (signed-in tests)**: in-app chat (`TELEAGENT_OK_42` reply) and tool-call chain (`exec_command`/`write`/`rg`: Python 3.12.13, Node 24.18.0, ripgrep 14.1.1, `#!/usr/bin/env python3` script execution, HTTPS 200, file writes to the user workspace) all pass; evidence archived locally under `evidence/p4-20261221/` (not in Git).
-- **Done (Phase 5)**: `scripts/update.sh` (full 3.2.0 dry-run 25.6 s, rollback test passed), `tests/gen-baseline.sh` (regenerated baseline byte-identical), NixOS module (evaluation + real dry-build passed) / Home-Manager module (syntax checked), 14-page PDF acceptance report `TeleAgent-NixOS-验收报告.pdf`.
-- **Optional / not covered**: Wayland session (T41) needs another compositor; future-version in-app auto-update path, file-dialog/pet visual checks are not covered; Home-Manager module has not been run in a real HM environment.
-- **Repo notes**: `TeleAgent-*.deb`, `result*`, `.temp/`, and `evidence/` are excluded via `.gitignore`; the acceptance report, docs, source, scripts, and baseline are committed.
+- **3.3.0 (current mainline)**: `/nix/store/xdamimiabnz3i3zvndf8rx4jxlx77ipm-teleagent-3.3.0` (derivation `/nix/store/385mrz97njyqi2qf2qwc4w7xsasfrh8c-teleagent-3.3.0.drv`, NAR `sha256-S43fyAnuZMNZgywrhr4lMQkn33B3YqncTaCc90M0Jik=`, package 1.2 GiB / closure 1,582,444,960 bytes); baseline `tests/baseline-3.3.0.filelist` (5510 entries: 824 dirs / 4675 files / 11 symlinks) and `tests/asar-3.3.0.sha256` (`5689ecb0…40e4`); static checks 10/10 PASS, `tests/repro-build.sh` PASS (1 m 17 s); test-machine `nixos-rebuild switch --offline` switched to 3.3.0 and launch smoke passed (0 ANGLE errors).
+- **3.2.0 (archived)**: tag `v3.2.0`, branch `release/3.2`; artifact `/nix/store/5pfpqrg6mggb3xamkms7zv3m2zr65pg3-teleagent-3.2.0`, NAR `sha256-HaF//+f5rInEnSj2LbgqX8r13/+v7AbqApeToGcjjZQ=`; the PDF acceptance report `TeleAgent-NixOS-验收报告.pdf` is retained as a historical archive.
+- **Engineering**: `scripts/update.sh`, `tests/gen-baseline.sh` (baseline + asar metadata), `scripts/check-upstream.sh`, `.github/workflows/{ci,release,upstream-watch}.yml`, optional NixOS/Home-Manager modules.
+- **Optional / not covered**: Wayland session (T41) needs another compositor; future-version in-app auto-update verification; Home-Manager module not run in a real HM environment; standalone 3.3.0 PDF report (currently 3.2 historical report + 3.3 release notes).
+- **Repo notes**: `TeleAgent-*.deb`, `result*`, `.temp/`, and `evidence/` are excluded via `.gitignore`; source/scripts/baselines/docs/workflows are committed.
 
 > AI生成

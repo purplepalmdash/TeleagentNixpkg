@@ -56,4 +56,10 @@ awk '
   }
 ' "$tmp/md5map" "$tmp/list" > "$out"
 
+# 同时记录官方 app.asar 的 sha256（static-check T01 用，随版本自动生成）
+asar_sha=$("$DPKG" --fsys-tarfile "$deb" | tar -xO ./opt/TeleAgent/resources/app.asar | sha256sum | awk '{print $1}')
+asar_file="$here/asar-${version}.sha256"
+printf '%s  app.asar\n' "$asar_sha" > "$asar_file"
+
 echo "gen-baseline: wrote $out ($(wc -l < "$out") entries)"
+echo "gen-baseline: wrote $asar_file ($asar_sha)"

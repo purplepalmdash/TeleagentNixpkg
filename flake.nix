@@ -1,5 +1,5 @@
 {
-  description = "TeleAgent 3.2.0 desktop package for NixOS (private, unfree)";
+  description = "TeleAgent 3.3.0 desktop package for NixOS (private, unfree)";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade";
 

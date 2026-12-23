@@ -6,7 +6,8 @@ set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 out=$(readlink -f "${1:-result}")
-base=${2:-"$here/baseline-3.2.0.filelist"}
+pkg_version=$(sed -n 's/^[[:space:]]*version = "\([^"]*\)";/\1/p' "$here/../pkgs/teleagent/default.nix" | head -1)
+base=${2:-"$here/baseline-${pkg_version}.filelist"}
 root="$out/lib/teleagent"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -53,6 +54,7 @@ whitelist=(
   resources/python/lib/python3.12/lib-dynload/_tkinter.cpython-312-x86_64-linux-gnu.so
   resources/python/lib/python3.12/lib-dynload/_dbm.cpython-312-x86_64-linux-gnu.so
   resources/app.asar.unpacked/node_modules/uiohook-napi/prebuilds/linux-x64/uiohook-napi.node
+  resources/app.asar.unpacked/node_modules/node-pty/prebuilds/linux-x64/pty.node
 )
 is_whitelisted() {
   local x=$1 w
@@ -143,9 +145,18 @@ n_x86=$(wc -l < "$work/elf_x86.list")
 [ "$elf_scan_bad" = 0 ] && pass "T20/T22 全树 x86_64 ELF 扫描（${n_x86} 个）：无宿主解释器/宿主 RPATH 残留" || bad "T20/T22 全树 ELF 扫描发现残留"
 
 # ---------- 3) app.asar 未改动 ----------
+base_tag=$(basename "$base" .filelist); base_tag=${base_tag#baseline-}
+asar_expected_file="$here/asar-${base_tag}.sha256"
 asar_sha=$(sha256sum "$root/resources/app.asar" 2>/dev/null | awk '{print $1}')
-expected_asar=584ea45fcce7ec99daf66b077e39d7ca4a5a073837dd6cbe3f3ce6451e275966
-if [ "$asar_sha" = "$expected_asar" ]; then pass "T01 app.asar sha256 与官方 deb 一致"; else bad "T01 app.asar sha256 不一致: $asar_sha"; fi
+expected_asar=""
+if [ -f "$asar_expected_file" ]; then expected_asar=$(awk '{print $1}' "$asar_expected_file"); fi
+if [ -z "$expected_asar" ]; then
+  bad "T01 缺少 $asar_expected_file（请用 tests/gen-baseline.sh <deb> <version> 重新生成基线/元数据）"
+elif [ "$asar_sha" = "$expected_asar" ]; then
+  pass "T01 app.asar sha256 与官方 deb 一致（$asar_sha）"
+else
+  bad "T01 app.asar sha256 不一致: 实际 $asar_sha 期望 $expected_asar"
+fi
 
 # ---------- 4) 桌面入口 / 图标 / 包装脚本 ----------
 desk="$out/share/applications/teleagent.desktop"
@@ -175,7 +186,7 @@ cb=$(bash "$here/compare-baseline.sh" "$out" "$base" 2>&1 || true)
 base_ok=1
 echo "$cb" | grep -q '^PASS  meta' || { echo "$cb" | grep -E '^FAIL  meta' ; base_ok=0; }
 echo "$cb" | grep -q '^PASS  软链目标' || { echo "$cb" | grep -E '^FAIL  软链目标'; base_ok=0; }
-[ "$base_ok" = 1 ] && pass "T23 类型/路径/可执行位/软链目标与 deb 基线一致（5330 项）" || bad "T23 树结构偏离基线"
+[ "$base_ok" = 1 ] && pass "T23 类型/路径/可执行位/软链目标与 deb 基线一致（$(wc -l < "$base") 项）" || bad "T23 树结构偏离基线"
 
 changed=0; unexpected=0
 awk -F'|' '$1=="f" && $5!="-"{print $5"  "$4}' "$base" > "$work/base.md5"

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'dev/**', 'release/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v30
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Build package
+        run: |
+          set -euo pipefail
+          df -h / | tail -1
+          out=$(nix build .#teleagent --print-out-paths -o result)
+          {
+            echo "OUT=$out"
+            echo "NAR=$(nix hash path "$out")"
+            echo "SIZE=$(nix path-info -Sh "$out" | awk '{print $2, $3}')"
+            echo "CLOSURE_BYTES=$(nix path-info -S "$out" | awk '{print $2}')"
+            echo "COMMIT=${GITHUB_SHA}"
+          } | tee build-info.txt
+
+      - name: Static checks
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^[[:space:]]*version = "\([^"]*\)";/\1/p' pkgs/teleagent/default.nix | head -1)
+          bash tests/static-check.sh result "tests/baseline-${version}.filelist" | tee static-check-report.txt
+
+      - name: Flake check (offline)
+        run: nix flake check --offline
+
+      - name: Upload CI artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: teleagent-checks-${{ github.sha }}
+          path: |
+            build-info.txt
+            static-check-report.txt
+          retention-days: 14

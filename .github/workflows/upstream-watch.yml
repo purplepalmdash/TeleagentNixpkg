@@ -1,0 +1,98 @@
+name: Upstream Watch
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'   # 每周一 03:17 UTC 检查上游 CDN
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional explicit upstream version (e.g. 3.4.0)'
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - uses: cachix/install-nix-action@v30
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Detect newer upstream version
+        id: upstream
+        run: |
+          set -euo pipefail
+          extra="${{ inputs.version }}"
+          if [ -n "${extra}" ]; then
+            bash scripts/check-upstream.sh "${extra}" | tee upstream-check.txt
+          else
+            bash scripts/check-upstream.sh | tee upstream-check.txt
+          fi
+          current=$(sed -n 's/^current=//p' upstream-check.txt | head -1)
+          latest=$(sed -n 's/^latest=//p' upstream-check.txt | head -1)
+          update=$(sed -n 's/^update=//p' upstream-check.txt | head -1)
+          echo "current=${current}" >> "$GITHUB_OUTPUT"
+          echo "latest=${latest}" >> "$GITHUB_OUTPUT"
+          echo "update=${update}" >> "$GITHUB_OUTPUT"
+
+      - name: Update package on dev branch and open PR
+        if: steps.upstream.outputs.update == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.upstream.outputs.latest }}"
+          branch="dev/${version}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${branch}"
+          bash scripts/update.sh "${version}" 2>&1 | tee update-package.log
+          git add -A
+          git commit -m "chore: update TeleAgent to ${version}"
+          git push -u origin "${branch}"
+          {
+            echo "## Automated upstream update to TeleAgent ${version}"
+            echo
+            echo "- Detected by \`Upstream Watch\` workflow."
+            echo "- \`scripts/update.sh ${version}\` completed in this workflow: deb prefetched, baseline + asar metadata regenerated, package built, static checks and \`nix flake check --offline\` passed."
+            echo
+            echo "### Verification log tail"
+            echo '```'
+            tail -40 update-package.log
+            echo '```'
+            echo
+            echo "请审阅并合并到 \`main\`；合并/打 tag \`v${version}\` 后由 Release 工作流发布云端构建产物。"
+          } > pr-body.md
+          if ! gh pr list --head "${branch}" --json number -q '.[].number' | grep -q .; then
+            gh pr create --base main --head "${branch}" \
+              --title "chore: update to TeleAgent ${version}" \
+              --body-file pr-body.md
+          else
+            echo "PR for ${branch} already exists"
+          fi
+
+      - name: Report no update
+        if: steps.upstream.outputs.update != 'true'
+        run: |
+          echo "Up to date: current=${{ steps.upstream.outputs.current }} latest=${{ steps.upstream.outputs.latest }}"
+
+      - name: Report failure as issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="Upstream Watch failed"
+          if ! gh issue list --state open --search "${title} in:title" --json number -q '.[].number' | grep -q .; then
+            gh issue create --title "${title}" --body "Upstream Watch workflow run failed: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          fi

@@ -1,0 +1,126 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag (e.g. v3.3.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: cachix/install-nix-action@v30
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Resolve tag and version
+        id: meta
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null || { echo "tag ${TAG} not found"; exit 1; }
+          git checkout "${TAG}"
+          version="${TAG#v}"
+          pkgver=$(sed -n 's/^[[:space:]]*version = "\([^"]*\)";/\1/p' pkgs/teleagent/default.nix | head -1)
+          if [ "${version}" != "${pkgver}" ]; then
+            echo "tag ${TAG} (version ${version}) does not match pkgs version ${pkgver}"
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Build package
+        run: |
+          set -euo pipefail
+          df -h / | tail -1
+          out=$(nix build .#teleagent --print-out-paths -o result)
+          {
+            echo "OUT=$out"
+            echo "NAR=$(nix hash path "$out")"
+            echo "SIZE=$(nix path-info -Sh "$out" | awk '{print $2, $3}')"
+            echo "CLOSURE_BYTES=$(nix path-info -S "$out" | awk '{print $2}')"
+            echo "COMMIT=${GITHUB_SHA}"
+            echo "TAG=${{ steps.meta.outputs.tag }}"
+          } | tee build-info.txt
+
+      - name: Static checks and flake check
+        run: |
+          set -euo pipefail
+          version="${{ steps.meta.outputs.version }}"
+          bash tests/static-check.sh result "tests/baseline-${version}.filelist" | tee static-check-report.txt
+          nix flake check --offline
+
+      - name: Reproducibility rebuild (offline)
+        run: |
+          set -euo pipefail
+          nix build .#teleagent --rebuild --offline --no-link 2>&1 | tee rebuild-check.txt
+
+      - name: Export Nix closure archive
+        run: |
+          set -euo pipefail
+          version="${{ steps.meta.outputs.version }}"
+          out=$(readlink -f result)
+          nix path-info -r "$out" > closure-paths.txt
+          nix-store --export $(cat closure-paths.txt) | zstd -T0 -6 -o "teleagent-${version}-x86_64-linux.closure.zst"
+          ls -lh teleagent-*.closure.zst
+          sha256sum "teleagent-${version}-x86_64-linux.closure.zst" static-check-report.txt build-info.txt \
+            "tests/baseline-${version}.filelist" "tests/asar-${version}.sha256" > SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${{ steps.meta.outputs.tag }}"
+          version="${{ steps.meta.outputs.version }}"
+          {
+            if [ -f "docs/releases/${version}.md" ]; then cat "docs/releases/${version}.md"; fi
+            echo
+            echo "### 云端构建产物（GitHub Actions）"
+            echo "- 构建环境：ubuntu-latest + Nix (flake)"
+            echo "- 产物：\`$(grep '^OUT=' build-info.txt | cut -d= -f2-)\`"
+            echo "- NAR：\`$(grep '^NAR=' build-info.txt | cut -d= -f2-)\`"
+            echo "- 体积：$(grep '^SIZE=' build-info.txt | cut -d= -f2-)"
+            echo
+            echo "### 离线导入闭包（可选）"
+            echo '```bash'
+            echo "unzstd teleagent-${version}-x86_64-linux.closure.zst | nix-store --import"
+            echo "nix build ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git?ref=${tag}#teleagent --offline"
+            echo '```'
+          } > release-notes.md
+          assets=(
+            "teleagent-${version}-x86_64-linux.closure.zst"
+            static-check-report.txt
+            rebuild-check.txt
+            build-info.txt
+            SHA256SUMS.txt
+            "tests/baseline-${version}.filelist"
+            "tests/asar-${version}.sha256"
+          )
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            gh release edit "${tag}" --title "TeleAgent ${version} for NixOS" --notes-file release-notes.md
+            gh release upload "${tag}" "${assets[@]}" --clobber
+          else
+            gh release create "${tag}" "${assets[@]}" \
+              --title "TeleAgent ${version} for NixOS" \
+              --notes-file release-notes.md \
+              --verify-tag
+          fi
+          echo "release: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${tag}"

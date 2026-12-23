@@ -291,3 +291,11 @@ RESULT: PASS
 - **可选后续**：Wayland 会话（T41）补测、未来版本升级用 `scripts/update.sh` 实操并验证 in-app 自更新隔离、把 `tests/repro-build.sh` 纳入 CI 定时任务、搭建私有 binary cache。
 
 > AI生成
+
+## 12. 3.3.0 更新、分支/Release 与自动化（2026-12-23）
+
+- 上游发布 `TeleAgent-3.3.0-amd64.deb`（443,726,744 字节，sha256 `7dc0a79d2c85250684374da7709758dfb90117d31fb7ef4b5a667fbba428c818`）。
+- 打包适配：`version = "3.3.0"`、新 SRI `sha256-fcCnnSyFJQaEN02ncJdY37kBF9Mft+9LWmZ/u6QoyBg=`；白名单新增 `node-pty/prebuilds/linux-x64/pty.node`；新基线 `tests/baseline-3.3.0.filelist`（5510 项：824 目录/4675 文件/11 软链）与 `tests/asar-3.3.0.sha256`；`tests/gen-baseline.sh` 自动生成 asar 校验，`static-check.sh`/`compare-baseline.sh` 自动按版本解析基线。
+- 验证：`nix build .#teleagent` 34 s 成功 → `/nix/store/xdamimiabnz3i3zvndf8rx4jxlx77ipm-teleagent-3.3.0`（NAR `sha256-S43fyAnuZMNZgywrhr4lMQkn33B3YqncTaCc90M0Jik=`，闭包 1,582,444,960 B）；静态检查 10 项 PASS（全树 x86_64 ELF 25 个，白名单 11 个被替换）；`tests/repro-build.sh` PASS（1 m 17 s）；测试机 `nixos-rebuild switch --offline` 15.7 s 切换至 3.3.0并完成窗口冒烟（新会话 keyring 弹窗用 `--password-store=basic` 绕过，无 ANGLE 错误）。
+- 分支策略：`main`=最新稳定；`release/3.2`=3.2 归档（tag `v3.2.0`）；`release/3.3`=3.3 交付（tag `v3.3.0`）；`dev/<version>`=上游新版本开发分支（自动 PR）。
+- 自动化：`.github/workflows/ci.yml`（云端构建+静态检查+flake check）、`release.yml`（tag 触发云端构建/离线重建/导出闭包/发布 GitHub Release 资产）、`upstream-watch.yml`（每周探测上游 CDN，新增版本自动 `update.sh` 并开 PR）；`scripts/check-upstream.sh` 支持候选版本探测/显式版本校验。详细流程见 `docs/06-branching-release-ci.md`。
