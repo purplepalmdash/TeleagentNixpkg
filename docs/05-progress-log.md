@@ -308,3 +308,46 @@ RESULT: PASS
   - `Release` 在 tag `v3.3.0` 上运行 **success**（run 51224123977），云端构建输出与本地一致：`/nix/store/xdamimiabnz3i3zvndf8rx4jxlx77ipm-teleagent-3.3.0`、NAR `sha256-S43fyAnuZMNZgywrhr4lMQkn33B3YqncTaCc90M0Jik=`；发布 GitHub Release v3.3.0，资产：`teleagent-3.3.0-x86_64-linux.closure.zst`（574,413,872 B）、`static-check-report.txt`、`rebuild-check.txt`、`build-info.txt`、`SHA256SUMS.txt`、`baseline-3.3.0.filelist`、`asar-3.3.0.sha256`；
   - `Upstream Watch` 以 `version=3.3.0` 手动 dispatch 运行 **success**（run 51225015545，检测到已是最新、无 PR）；
   - GitHub Release v3.2.0 手动补建（历史 tag 无工作流文件），资产：`TeleAgent-NixOS-Acceptance-Report-3.2.0.pdf`、`baseline-3.2.0.filelist`。
+
+## 13. HTML→PDF（Playwright）修复 — Issue #1（2026-12-23）
+
+### 13.1 问题、复现与根因
+
+- 用户反馈：NixOS 上让助手生成 HTML 再转 PDF 时失败（应用内记录：首次运行创建渲染环境 4 m 28 s → 缺 playwright 浏览器内核 → 补装后 40 s → NixOS 上 Playwright 下载的 Chromium 无法执行（stub-ld）→ 修好 greenlet 后 Chromium 仍缺动态库）。
+- 在测试机用包内 Python（`resources/python/bin/python3.12`）手动复现并确认三段失败：
+  1. `pip install -r requirements.txt`（含 `playwright==1.45.0`）后 `import greenlet` → `ImportError: libstdc++.so.6: cannot open shared object file`（`pymupdf` 同样）；
+  2. Playwright driver 是 wheel 自带 `playwright/driver/node`：`Could not start dynamically linked executable ... NixOS cannot run dynamically linked executables ...` → `Exception: Connection closed while reading from the driver`；
+  3. `playwright install chromium` 下载的 Chromium（revision 1124 / 127.6533.17）也是通用 Linux ELF（解释器 `/lib64/ld-linux-x86-64.so.2` 在 NixOS 指向 stub-ld），无法执行。
+- 根因：NixOS 非 FHS；pip wheel 自带 Node、下载的 Chromium、以及 manylinux 扩展（greenlet/pymupdf 需 libstdc++）都按通用 Linux 动态链接假设。Playwright 1.45.0 不支持用环境变量指定 Chromium 可执行文件（仅有 `PLAYWRIGHT_BROWSERS_PATH` / `PLAYWRIGHT_NODEJS_PATH` / `PLAYWRIGHT_SKIP_*`），且技能脚本均以 `p.chromium.launch(...)` 默认值调用。
+- 已创建 GitHub Issue <https://github.com/purplepalmdash/TeleagentNixpkg/issues/1>（记录现象、复现步骤、根因、临时方案与修复计划）。
+
+### 13.2 修复内容
+
+- 浏览器来源选型：nixpkgs `playwright-driver.components.chromium`（Playwright 专用 Chromium，闭包约 0.5 GiB；比整套 nixpkgs `chromium` 闭包 1.7 GiB 小得多）。Playwright 1.45.0 按 `browsers.json` 固定查找 `chromium-1124/chrome-linux/chrome`；实测 Playwright 1.45.0 + 该 Chromium 的 CDP 兼容（简单页与 59 KB 真实报告 HTML 均成功，生成 PDF 字节数与用 Chromium 158 时一致）。
+- `pkgs/teleagent/default.nix`：
+  - 新增函数入参 `playwright-driver`，`let playwrightChromium = playwright-driver.components.chromium;`；
+  - `installPhase` 新增 `$out/lib/playwright-browsers/chromium-1124/chrome-linux/chrome -> ${playwrightChromium}/chrome-linux64/chrome` 软链与 `chromium-1124/INSTALLATION_COMPLETE` 标记（目录在 `lib/teleagent` 之外，deb 目录树/基线保持逐字节一致）；
+  - launcher 占位符新增 `@libstdcppPath@`（`${stdenv.cc.cc.lib}/lib`）、`@teleagentNode@`（`$out/lib/teleagent/resources/node/bin/node`）、`@playwrightBrowsersDir@`。
+- `pkgs/teleagent/launcher.sh`（新增第 7、8 段，原有 1–6 段不变，均为“用户已设置则不覆盖”）：
+  1. `LD_LIBRARY_PATH` 末尾追加 libstdc++ 目录（libglvnd 仍在最前，不影响 ANGLE）；
+  2. `PLAYWRIGHT_NODEJS_PATH` → 包内 Node（v24.18.0，可运行 Playwright driver）；
+  3. `PLAYWRIGHT_BROWSERS_PATH` → `$HOME/.cache/TeleAgent/playwright-browsers`（`XDG_CACHE_HOME` 遵循），启动时 `mkdir -p` 并 `ln -sfn` 指向包内 `chromium-1124`（该目录已有真实内容时保留不覆盖）。
+  - 为什么不用只读 store 目录直接当 `PLAYWRIGHT_BROWSERS_PATH`：`playwright install chromium` 需要在 browsers 目录写 `__dirlock` / `.links`，只读目录会使 lockfile 重试挂住（实测 >3 分钟未返回）；改用可写缓存目录 + 标记后，`playwright install chromium` 跳过 160 MB Chromium 下载（`INSTALLATION_COMPLETE` 命中），仅首次下载 2.6 MB 的 ffmpeg（revision 1009）。
+
+### 13.3 验证结果
+
+| 项目 | 结果 |
+| --- | --- |
+| 构建 | `nix build .#teleagent` 34 s → `/nix/store/wirx7vax7s26pkwn4gq0c8k3bb3sz5jn-teleagent-3.3.0`（derivation `/nix/store/salbkiv0ijha073zcv5d90xhrzl9n4ps-teleagent-3.3.0.drv`，NAR `sha256-hi+ne+BQl5VnbXwOPwGbOyw0SKI4KLny+QIHnE+tvhg=`） |
+| 静态检查 | `tests/static-check.sh` 10 项 PASS（基线 5510 项一致、非白名单 0 改动、ELF 25 个无宿主残留、占位符已替换） |
+| 复现性 | `tests/repro-build.sh` PASS（1 m 28 s：在线/离线/干净目录重建 + `nix flake check --offline`） |
+| 体积 | 闭包 2,101,498,168 字节（修复前 1,582,444,960，+519 MB）；`du` 1.2 GiB；`path-info -Sh` 2.0 GiB |
+| 启动器环境 | 将 launcher 末尾 `exec` 临时换为 `env` 实测导出：`LD_LIBRARY_PATH`（libglvnd + gcc-lib 两段）、`PLAYWRIGHT_NODEJS_PATH`、`PLAYWRIGHT_BROWSERS_PATH=/home/test/.cache/TeleAgent/playwright-browsers`（自动创建 `chromium-1124` 软链） |
+| 端到端（清空 `~/.html-convert-env` 与 `~/.cache/TeleAgent/playwright-browsers`） | 用 launcher 导出的环境执行 html-generator 的 `convert.sh --format pdf`（store 内脚本为 CRLF，临时 `tr -d '\r'` 到 /tmp 后运行）：32.7 s 完成；59 KB 报告 HTML → 369,409 字节、2 页 PDF（`pymupdf` 抽取第 1 页 408 字符正常）；日志显示 `playwright install chromium` 只下载了 ffmpeg（2.6 MB），未下载 Chromium |
+| 测试机系统切换 | `sudo nixos-rebuild switch --offline` 20.9 s → `/run/current-system/sw/bin/teleagent` 指向 `wirx…`；在图形会话启动应用，窗口出现（`--password-store=basic`，停在登录页） |
+| 应用环境传递 | 应用子进程（`chrome_crashpad_handler`）`/proc/<pid>/environ` 含全部三项（Electron 主进程非 dumpable，`/proc/<pid>/environ` 不可读） |
+| Issue | Issue #1 已创建；提交信息 `Fixes #1` 关闭 |
+
+> 备注：测试机上原有的 3.3.0 应用实例（旧 `xdamimi…`）在验证时被结束并换为新包启动；应用停在登录页，需重新登录后才能在界面内复测。
+
+> AI生成

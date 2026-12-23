@@ -4,8 +4,15 @@
 , libnotify, libsecret, libxkbcommon, util-linux, libxcrypt-legacy
 , libX11, libXcomposite, libXdamage, libXext, libXfixes, libXrandr
 , libXtst, libXt, libxcb
+, playwright-driver
 }:
 
+let
+  # HTML→PDF 等技能锁定 playwright==1.45.0，其期望的浏览器目录为 chromium-1124（127.0.6533.17）。
+  # NixOS 无法直接执行 playwright install 下载的通用 Linux 二进制（stub-ld + 缺系统库），
+  # 这里映射到 nixpkgs 的 Playwright Chromium（CDP 实测兼容；比整套系统 Chromium 闭包小得多）。
+  playwrightChromium = playwright-driver.components.chromium;
+in
 stdenv.mkDerivation (finalAttrs: {
   pname = "teleagent";
   version = "3.3.0";
@@ -73,8 +80,17 @@ stdenv.mkDerivation (finalAttrs: {
     substituteInPlace "$out/bin/teleagent" \
       --replace-fail "@teleagentBin@" "$out/lib/teleagent/teleagent" \
       --replace-fail "@cacertPath@" "${cacert}" \
-      --replace-fail "@libglPath@" "${libGL}/lib"
+      --replace-fail "@libglPath@" "${libGL}/lib" \
+      --replace-fail "@libstdcppPath@" "${stdenv.cc.cc.lib}/lib" \
+      --replace-fail "@teleagentNode@" "$out/lib/teleagent/resources/node/bin/node" \
+      --replace-fail "@playwrightBrowsersDir@" "$out/lib/playwright-browsers"
     patchShebangs "$out/bin/teleagent"
+
+    # Playwright 浏览器映射目录（放在 lib/teleagent 之外，保持 deb 目录树与基线逐字节一致）
+    install -d "$out/lib/playwright-browsers/chromium-1124/chrome-linux"
+    ln -s "${playwrightChromium}/chrome-linux64/chrome" \
+      "$out/lib/playwright-browsers/chromium-1124/chrome-linux/chrome"
+    : > "$out/lib/playwright-browsers/chromium-1124/INSTALLATION_COMPLETE"
 
     runHook postInstall
   '';

@@ -175,7 +175,8 @@ bash tests/repro-build.sh
   ```
   `flake.lock` 已锁定 nixpkgs rev（`dd3cfcafd316…`）；首次仍需从 GitHub 拉取 nixpkgs 源码，详见 `test_environment.md` 的离线预置办法。
 - **许可**：上游为商业闭源软件（`License: unknown`），本仓库仅提供私有 flake/overlay 封装，请勿公开分发；`allowUnfree = true` 或覆盖 `package` 自行放行。
-- **平台**：仅 `x86_64-linux`；包体约 1.2 GiB（闭包约 1.45 GiB）。Electron 43.1.0 运行时不可替换为 nixpkgs 的 electron。
+- **平台**：仅 `x86_64-linux`；包体约 1.2 GiB（闭包约 2.0 GiB，含 Playwright Chromium 映射目录）。Electron 43.1.0 运行时不可替换为 nixpkgs 的 electron。
+- **HTML→PDF（Playwright）**：启动包装脚本会自动把 Playwright 指向包内 Node 与 Chromium 映射（nixpkgs `playwright-driver` 的 Chromium），并把 libstdc++ 追加到 `LD_LIBRARY_PATH`，因此技能首次创建 `~/.html-convert-env` 后可直接转 PDF——不需要 `nix-ld`，也不需要手工安装浏览器。若你自行设置了 `PLAYWRIGHT_NODEJS_PATH` / `PLAYWRIGHT_BROWSERS_PATH`，包装脚本不会覆盖。详见 [Issue #1](https://github.com/purplepalmdash/TeleagentNixpkg/issues/1)。
 - **Wayland / 输入法**：Wayland 会话下 wrapper 会自动加 `--ozone-platform=x11` 并推导 `GTK_IM_MODULE`；所有命令行/桌面启动均需图形会话。
 - **数据位置**：首次启动生成 `~/.config/TeleAgent`、`~/.local/share/TeleAgent`；wrapper 已处理 Nix store 只读权限拷贝问题，卸载包不会删除用户数据。
 - **应用运行异常时**：日志在 `~/.local/share/TeleAgent/logs/`；静态自检可用 `bash tests/static-check.sh result`（自动按当前包版本选择基线与 asar 校验文件；需要 `patchelf`、`binutils`，脚本会自动在 `/nix/store` 查找）。
@@ -235,7 +236,7 @@ GitHub Actions：
 
 ## 当前状态
 
-- **3.3.0（当前主线）**：`/nix/store/xdamimiabnz3i3zvndf8rx4jxlx77ipm-teleagent-3.3.0`（derivation `/nix/store/385mrz97njyqi2qf2qwc4w7xsasfrh8c-teleagent-3.3.0.drv`，NAR `sha256-S43fyAnuZMNZgywrhr4lMQkn33B3YqncTaCc90M0Jik=`，包体 1.2 GiB / 闭包 1,582,444,960 字节）；新基线 `tests/baseline-3.3.0.filelist`（5510 项：824 目录 / 4675 文件 / 11 软链）与 `tests/asar-3.3.0.sha256`（`5689ecb0…40e4`）；静态检查 10 项 PASS、`tests/repro-build.sh` PASS（1 m 17 s）；测试机 `nixos-rebuild switch --offline` 切换到 3.3.0 并启动冒烟通过（无 ANGLE 错误）。
+- **3.3.0（当前主线，含 HTML→PDF Playwright 修复 #1）**：`/nix/store/wirx7vax7s26pkwn4gq0c8k3bb3sz5jn-teleagent-3.3.0`（derivation `/nix/store/salbkiv0ijha073zcv5d90xhrzl9n4ps-teleagent-3.3.0.drv`，NAR `sha256-hi+ne+BQl5VnbXwOPwGbOyw0SKI4KLny+QIHnE+tvhg=`，包体 1.2 GiB / 闭包 2,101,498,168 字节）；新基线 `tests/baseline-3.3.0.filelist`（5510 项：824 目录 / 4675 文件 / 11 软链）与 `tests/asar-3.3.0.sha256`（`5689ecb0…40e4`）；静态检查 10 项 PASS、`tests/repro-build.sh` PASS（1 m 28 s）；测试机 `nixos-rebuild switch --offline` 切换、应用启动冒烟与 HTML→PDF 端到端验证通过。tag `v3.3.0` 为修复前发布锚点（`/nix/store/xdamimiabnz3i3zvndf8rx4jxlx77ipm-teleagent-3.3.0`，NAR `sha256-S43fyAnuZMNZgywrhr4lMQkn33B3YqncTaCc90M0Jik=`）。
 - **3.2.0（已归档）**：tag `v3.2.0`、分支 `release/3.2`；产物 `/nix/store/5pfpqrg6mggb3xamkms7zv3m2zr65pg3-teleagent-3.2.0`，NAR `sha256-HaF//+f5rInEnSj2LbgqX8r13/+v7AbqApeToGcjjZQ=`；验收报告 `TeleAgent-NixOS-验收报告.pdf` 保留为历史归档。
 - **工程化**：`scripts/update.sh`、`tests/gen-baseline.sh`（自动生成 baseline + asar 校验）、`scripts/check-upstream.sh`、`.github/workflows/{ci,release,upstream-watch}.yml`、NixOS/Home-Manager 可选模块。
 - **可选未做**：Wayland 会话（T41）需另装 compositor；未来版本 in-app 自更新实测；Home-Manager 模块未在真实 HM 环境执行；3.3.0 的独立 PDF 验收报告（当前沿用 3.2 历史报告 + 3.3 release 说明）。

@@ -13,6 +13,7 @@
 
 - `v3.2.0`：tag 指向 3.2.0 提交，交付分支 `release/3.2`（已归档）。
 - `v3.3.0`：tag 指向 3.3.0 提交，交付分支 `release/3.3`，`main` 同步指向 3.3.0。
+- `main` 与 `release/3.3` 在发布后包含 HTML→PDF（Playwright）修复（Issue #1，见 `docs/05-progress-log.md` 第 13 节）；tag `v3.3.0` 仍指向修复前发布点。
 - 未来版本：`dev/<version>` 验证通过后合并到 `main`，从 `main` 创建 `release/<major.minor>`，并打 tag `v<version>`。
 
 ## 2. GitHub Actions 工作流

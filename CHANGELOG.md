@@ -21,6 +21,13 @@ Upstream: `TeleAgent-3.3.0-amd64.deb` (443,726,744 bytes, sha256 `7dc0a79d2c8525
 - `tests/static-check.sh` all PASS; `tests/repro-build.sh` PASS (online/offline/clean-dir rebuilds + `nix flake check --offline`, 1 m 17 s)
 - Test VM smoke: system profile switched to 3.3.0; app launches with 0 ANGLE errors; window shown (with `--password-store=basic` to avoid the fresh-session locked keyring dialog).
 
+### Post-release fix — HTML→PDF (Playwright) on NixOS (#1, 2026-12-23)
+- Fixed HTML→PDF conversion on NixOS (pdf / html-generator skills). The skill venv installs `playwright==1.45.0`, whose bundled `driver/node` and `playwright install chromium` binary are generic-Linux ELF binaries that cannot run on NixOS (`/lib64/ld-linux-x86-64.so.2` is stub-ld), and pip-installed `greenlet`/`pymupdf` cannot find `libstdc++.so.6`.
+- `launcher.sh`: appends `${stdenv.cc.cc.lib}/lib` to `LD_LIBRARY_PATH`; sets `PLAYWRIGHT_NODEJS_PATH` to the bundled Node (v24); creates a writable `~/.cache/TeleAgent/playwright-browsers` directory holding a `chromium-1124` symlink to the in-package browser mapping and exports `PLAYWRIGHT_BROWSERS_PATH` (user-set values are respected).
+- `default.nix`: maps Playwright 1.45.0's `chromium-1124` (127.0.6533.17) to `playwright-driver.components.chromium` from nixpkgs as `$out/lib/playwright-browsers/chromium-1124/chrome-linux/chrome` (+ `INSTALLATION_COMPLETE` marker) — outside `lib/teleagent`, so the deb tree stays identical to the baseline.
+- Re-verified: `static-check.sh` 10/10 PASS; `tests/repro-build.sh` PASS (1 m 28 s); clean first-run `convert.sh --format pdf` on the NixOS test VM: 32.7 s, 59 KB HTML → 2-page PDF (the 160 MB Chromium download is skipped, only the 2.6 MB ffmpeg is fetched once); launcher env confirmed in app child processes.
+- Anchors for the fixed `main` build: output `/nix/store/wirx7vax7s26pkwn4gq0c8k3bb3sz5jn-teleagent-3.3.0`, derivation `/nix/store/salbkiv0ijha073zcv5d90xhrzl9n4ps-teleagent-3.3.0.drv`, NAR `sha256-hi+ne+BQl5VnbXwOPwGbOyw0SKI4KLny+QIHnE+tvhg=`; `du` 1.2 GiB, closure 2,101,498,168 bytes (was 1,582,444,960; +519 MB for the Playwright Chromium closure). Tag `v3.3.0` remains the pre-fix release build (`xdamimi…`, NAR `S43fy…`).
+
 ## v3.2.0 — 2026-12-21
 
 Initial NixOS packaging of `TeleAgent-3.2.0-amd64.deb` (394,738,632 bytes, sha256 `af9465435276e6f1a69f8781c504e66ef9ef1a880d5399606298f10199b5ac74`).
