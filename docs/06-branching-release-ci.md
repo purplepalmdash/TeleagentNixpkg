@@ -61,4 +61,10 @@
 - 本地操作（提 issue/触发 workflow/发布 Release）使用维护者放在仓库外 `~/.config/teleagent-github/github.pat` 的 fine-grained PAT；仓库内不保存任何 token。
 - Gitee 仅作为代码/分支/tag 镜像，不运行 Actions。
 
+## 6. 当前 Releases 与 Actions 实测（2026-12-23）
+
+- `v3.3.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0>（Release 工作流云端构建，闭包资产 574,413,872 B；云端产物路径/NAR 与本地一致）。
+- `v3.2.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0>（历史归档，手动补建，附验收报告 PDF 与 3.2 基线）。
+- Actions 实测：`CI`（main/dev/release）success，`Release`（v3.3.0 tag）success，`Upstream Watch`（workflow_dispatch 指定 3.3.0）success。
+
 > AI生成

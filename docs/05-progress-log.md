@@ -299,3 +299,12 @@ RESULT: PASS
 - 验证：`nix build .#teleagent` 34 s 成功 → `/nix/store/xdamimiabnz3i3zvndf8rx4jxlx77ipm-teleagent-3.3.0`（NAR `sha256-S43fyAnuZMNZgywrhr4lMQkn33B3YqncTaCc90M0Jik=`，闭包 1,582,444,960 B）；静态检查 10 项 PASS（全树 x86_64 ELF 25 个，白名单 11 个被替换）；`tests/repro-build.sh` PASS（1 m 17 s）；测试机 `nixos-rebuild switch --offline` 15.7 s 切换至 3.3.0并完成窗口冒烟（新会话 keyring 弹窗用 `--password-store=basic` 绕过，无 ANGLE 错误）。
 - 分支策略：`main`=最新稳定；`release/3.2`=3.2 归档（tag `v3.2.0`）；`release/3.3`=3.3 交付（tag `v3.3.0`）；`dev/<version>`=上游新版本开发分支（自动 PR）。
 - 自动化：`.github/workflows/ci.yml`（云端构建+静态检查+flake check）、`release.yml`（tag 触发云端构建/离线重建/导出闭包/发布 GitHub Release 资产）、`upstream-watch.yml`（每周探测上游 CDN，新增版本自动 `update.sh` 并开 PR）；`scripts/check-upstream.sh` 支持候选版本探测/显式版本校验。详细流程见 `docs/06-branching-release-ci.md`。
+
+### 12.1 GitHub Actions 云端验证（2026-12-23）
+
+- 首次云端 CI 失败暴露真实问题：`flake.lock` 中 nixpkgs `narHash` 早期误用了渠道源树哈希 `49tG…`（渠道树含 `.git-revision`/`.version-suffix` 等文件，与 GitHub 归档树不同）；GitHub 上首次真正从 GitHub 拉取时触发 `NAR hash mismatch`。已通过 `nix flake prefetch` 取得正确值 `sha256-T8KUB70oTLD9fjeCP0yS2gNVD4FiVTParnFUtZy42oI=`（lastModified 1796288735）并修正 `flake.lock`。
+- 修正后（commit `acff7ae`）：
+  - `CI` 在 `main`、`dev/3.3`、`release/3.3` 的 push 运行全部 **success**；
+  - `Release` 在 tag `v3.3.0` 上运行 **success**（run 51224123977），云端构建输出与本地一致：`/nix/store/xdamimiabnz3i3zvndf8rx4jxlx77ipm-teleagent-3.3.0`、NAR `sha256-S43fyAnuZMNZgywrhr4lMQkn33B3YqncTaCc90M0Jik=`；发布 GitHub Release v3.3.0，资产：`teleagent-3.3.0-x86_64-linux.closure.zst`（574,413,872 B）、`static-check-report.txt`、`rebuild-check.txt`、`build-info.txt`、`SHA256SUMS.txt`、`baseline-3.3.0.filelist`、`asar-3.3.0.sha256`；
+  - `Upstream Watch` 以 `version=3.3.0` 手动 dispatch 运行 **success**（run 51225015545，检测到已是最新、无 PR）；
+  - GitHub Release v3.2.0 手动补建（历史 tag 无工作流文件），资产：`TeleAgent-NixOS-Acceptance-Report-3.2.0.pdf`、`baseline-3.2.0.filelist`。

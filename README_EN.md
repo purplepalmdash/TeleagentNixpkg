@@ -194,6 +194,8 @@ GitHub Actions:
 - **Release**: on `v*` tag push (or manual `workflow_dispatch` with a tag), cloud build + offline rebuild check + Nix closure export `teleagent-<version>-x86_64-linux.closure.zst` + GitHub Release creation/update with assets;
 - **Upstream Watch**: weekly (Mon 03:17 UTC) probes the official CDN via `scripts/check-upstream.sh`; on a newer version it runs `scripts/update.sh` on `dev/<version>` and opens a PR.
 
+- **Releases**: [v3.3.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0) (cloud-built with Nix closure asset), [v3.2.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0) (archived)
+
 See [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md) (Chinese) for details.
 
 ## Project Goals

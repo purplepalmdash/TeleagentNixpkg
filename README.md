@@ -194,6 +194,8 @@ GitHub Actions：
 - **Release**：推送 tag `v*`（或手动 `workflow_dispatch` 指定 tag）时云端构建、离线重建校验、导出 Nix 闭包 `teleagent-<version>-x86_64-linux.closure.zst` 并创建/更新 GitHub Release 与资产；
 - **Upstream Watch**：每周一 UTC 03:17 用 `scripts/check-upstream.sh` 探测官方 CDN 新版本，自动在 `dev/<version>` 上执行 `scripts/update.sh` 并开 PR。
 
+- **Releases**：[v3.3.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0)（云端构建，含 Nix 闭包资产）、[v3.2.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0)（归档）
+
 详细流程见 [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md)。
 
 ## 项目目标
