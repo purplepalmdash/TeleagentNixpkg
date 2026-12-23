@@ -3,6 +3,7 @@
 **简体中文 | [English](README_EN.md)**
 
 > 状态：**3.3.0 已构建并通过静态检查/复现校验**；3.2.0 归档在分支 `release/3.2`（tag `v3.2.0`），3.3.0 位于 `main` / `release/3.3`（tag `v3.3.0`）。仓库已配置 GitHub Actions（CI 云端构建校验、Release 云端构建与闭包发布、Upstream Watch 每周自动探测上游新版并开 PR）。详见 [CHANGELOG.md](CHANGELOG.md)、[docs/06-branching-release-ci.md](docs/06-branching-release-ci.md)、[docs/05-progress-log.md](docs/05-progress-log.md)。
+> **Gitee 镜像说明**：Gitee 社区版对 Release 附件限制严格（单附件 ≤ 100 MB、每仓库附件总量 ≤ 1 GiB），无法承载本项目的闭包等 Release 产物。**Gitee 仅作为代码/分支/标签镜像，Release 包与附件请前往 GitHub Releases 下载**：<https://github.com/purplepalmdash/TeleagentNixpkg/releases>。
 > 输入物料：官方 `TeleAgent-3.3.0-amd64.deb`（443,726,744 字节，sha256 `7dc0a79d…b428c818`）；仓库不提交该二进制，构建时由 `fetchurl` 按 SHA256 校验自动下载。3.2.0 归档见 `release/3.2` 分支。
 > 验证环境：NixOS 26.11（x86_64，Xfce+SDDM）；环境搭建与耗时记录见 [test_environment.md](test_environment.md)。完整验证证据（日志/截图/DB 快照，含测试机与测试账号信息）在本地 `evidence/`，已从 Git 排除。
 
@@ -195,8 +196,6 @@ GitHub Actions：
 - **Upstream Watch**：每周一 UTC 03:17 用 `scripts/check-upstream.sh` 探测官方 CDN 新版本，自动在 `dev/<version>` 上执行 `scripts/update.sh` 并开 PR。
 
 - **Releases**：[v3.3.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0)（云端构建，含 Nix 闭包资产）、[v3.2.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0)（归档）
-
-- **Sync to Gitee**：push `main`/`dev/**`/`release/**`/tag `v*` 时通过环境 secret `GITEE_TOKEN` 自动把全部分支与标签推送到 Gitee（`dash1218/teleagent-nixpkg`）；`Release` 工作流完成后同 run 还会把 GitHub Release 说明与小附件（报告/基线/SHA256SUMS 等）同步到 Gitee 发行版，并在正文附 GitHub 闭包下载链接（Gitee 限制单附件 ≤100 MB、仓库附件 ≤1 GiB；如需把 574 MB 闭包也上传 Gitee，可设 `GITEE_UPLOAD_CLOSURE=1` 在国内网络环境运行 `scripts/sync-gitee-release.py`，按 90 MiB 分卷上传）。
 
 详细流程见 [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md)。
 

@@ -3,6 +3,7 @@
 **English | [简体中文](README.md)**
 
 > Status: **3.3.0 built and passing static checks / reproducibility**; 3.2.0 is archived on branch `release/3.2` (tag `v3.2.0`), while 3.3.0 lives on `main` / `release/3.3` (tag `v3.3.0`). GitHub Actions are configured for cloud CI builds, cloud Release builds + closure assets, and a weekly Upstream Watch that opens PRs for new upstream versions. See [CHANGELOG.md](CHANGELOG.md), [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md) (Chinese), and [docs/05-progress-log.md](docs/05-progress-log.md).
+> **Gitee mirror notice**: Gitee's community edition limits release attachments (<= 100 MB per file, <= 1 GiB total per repository), which cannot host this project's release closure assets. **Gitee is provided only as a source/branch/tag mirror; download Release packages and assets from GitHub Releases**: <https://github.com/purplepalmdash/TeleagentNixpkg/releases>.
 > Input artifact: official `TeleAgent-3.3.0-amd64.deb` (443,726,744 bytes, sha256 `7dc0a79d…b428c818`). This binary is **not** committed to the repo; the build fetches it automatically via `fetchurl` with SHA-256 verification. The 3.2.0 archive is on branch `release/3.2`.
 > Verification environment: NixOS 26.11 (x86_64, Xfce+SDDM); setup and timing notes: [test_environment.md](test_environment.md) (Chinese). Full verification evidence (logs, screenshots, DB snapshots with test-machine/test-account details) is kept locally in `evidence/` and excluded from Git.
 
@@ -195,8 +196,6 @@ GitHub Actions:
 - **Upstream Watch**: weekly (Mon 03:17 UTC) probes the official CDN via `scripts/check-upstream.sh`; on a newer version it runs `scripts/update.sh` on `dev/<version>` and opens a PR.
 
 - **Releases**: [v3.3.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0) (cloud-built with Nix closure asset), [v3.2.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0) (archived)
-
-- **Sync to Gitee**: on push to `main`/`dev/**`/`release/**` or tags `v*`, the environment secret `GITEE_TOKEN` pushes all branches and tags to Gitee (`dash1218/teleagent-nixpkg`); after a Release workflow run, the same run also mirrors the GitHub Release notes and small assets (reports/baselines/SHA256SUMS etc.) to the Gitee release and links the GitHub closure asset in the notes (Gitee limits: <=100 MB per attachment, <=1 GiB total per repo; to upload the 574 MB closure to Gitee as well, set `GITEE_UPLOAD_CLOSURE=1` and run `scripts/sync-gitee-release.py` from a fast domestic network, splitting it into 90 MiB parts).
 
 See [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md) (Chinese) for details.
 
