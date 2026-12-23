@@ -27,7 +27,7 @@
 | 文件 | 说明 |
 | --- | --- |
 | `flake.nix` | 锁定 `github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade`；输出 `packages.x86_64-linux.teleagent`（`default` 别名）与 `overlays.default`；flake 内 `allowUnfree = true` |
-| `flake.lock` | github 类型锁定 rev + narHash `sha256-49tGZwQsszJmqL6SKdrJIQVlof7virQZsLbTz734oJ0=`；在本机测试机通过渠道同源树预置 store 路径后可离线求值 |
+| `flake.lock` | github 类型锁定 rev + narHash `sha256-T8KUB70oTLD9fjeCP0yS2gNVD4FiVTParnFUtZy42oI=`（2026-12-23 GitHub Actions 首次构建时发现早期误用渠道源树哈希 `49tG…` 导致 NAR mismatch，已修正）；测试机曾用渠道源树预置 store 路径离线求值（3.3.0 验证） |
 | `pkgs/teleagent/default.nix` | `fetchurl`（hash `sha256-r5RlQ1J25vGmn4eBxQTmbvnvGogNU5lgYpjxAZm1rHQ=`）→ `dpkg-deb -x` → 拷贝到 `$out/lib/teleagent` → 9 档图标 → desktop（Exec 指向包装器）→ 包装脚本 → postFixup 白名单 autoPatchelf → 移除 tcl 陈旧 RPATH |
 | `pkgs/teleagent/launcher.sh` | 移植 deb postinst launcher：Wayland→`--ozone-platform=x11`、`GTK_IM_MODULE` 推导、`SSL_CERT_FILE`（`ca-bundle.crt`）、userns 不可用回退 `--no-sandbox` |
 | `pkgs/teleagent/teleagent.desktop` | 桌面入口模板（`Exec=@out@/bin/teleagent %U` 等字段照抄原包） |
