@@ -346,7 +346,8 @@ RESULT: PASS
 | 端到端（清空 `~/.html-convert-env` 与 `~/.cache/TeleAgent/playwright-browsers`） | 用 launcher 导出的环境执行 html-generator 的 `convert.sh --format pdf`（store 内脚本为 CRLF，临时 `tr -d '\r'` 到 /tmp 后运行）：32.7 s 完成；59 KB 报告 HTML → 369,409 字节、2 页 PDF（`pymupdf` 抽取第 1 页 408 字符正常）；日志显示 `playwright install chromium` 只下载了 ffmpeg（2.6 MB），未下载 Chromium |
 | 测试机系统切换 | `sudo nixos-rebuild switch --offline` 20.9 s → `/run/current-system/sw/bin/teleagent` 指向 `wirx…`；在图形会话启动应用，窗口出现（`--password-store=basic`，停在登录页） |
 | 应用环境传递 | 应用子进程（`chrome_crashpad_handler`）`/proc/<pid>/environ` 含全部三项（Electron 主进程非 dumpable，`/proc/<pid>/environ` 不可读） |
-| Issue | Issue #1 已创建；提交信息 `Fixes #1` 关闭 |
+| Issue | Issue #1 已创建；提交信息 `Fixes #1` 关闭；已回写验证评论 |
+| GitHub Actions CI | commit `66e6cf2`：`main` run 51283472135 **success**、`release/3.3` run 51283472760 **success**（云端构建 + 静态检查 + flake check） |
 
 > 备注：测试机上原有的 3.3.0 应用实例（旧 `xdamimi…`）在验证时被结束并换为新包启动；应用停在登录页，需重新登录后才能在界面内复测。
 
