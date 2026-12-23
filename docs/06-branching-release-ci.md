@@ -66,16 +66,15 @@
 - `.github/workflows/sync-gitee.yml`：在 push `main` / `dev/**` / `release/**` / tag `v*`（或手动 dispatch）时，将 GitHub 上全部分支与标签强制推送到 Gitee（`dash1218/teleagent-nixpkg`）。
 - `.github/workflows/release.yml` 新增 `sync-gitee-release` job（`needs: build-release`，`environment: GITEE_TOKEN`）：在 GitHub Release 创建/更新后，下载其资产并调用 `scripts/sync-gitee-release.py`：
   - 在 Gitee 创建/更新同名 tag 的发行版（标题/说明来自 `docs/releases/<version>.md`）；
-  - 上传全部小资产（静态检查报告、离线重建日志、构建信息、SHA256SUMS、baseline、asar 校验、PDF 等）；
-  - 闭包 `teleagent-<version>-x86_64-linux.closure.zst` 按 90 MiB 分卷为 `*.closure.zst.part-NN` 后上传（Gitee 限制：单个附件 ≤ 100 MB、每仓库附件总量 ≤ 1 GiB，社区版）；
-  - 为避免超出 1 GiB 配额，上传当前版本闭包分卷前会删除其他 Gitee 发行版上的旧闭包分卷（小资产保留）；如需保留旧版本闭包，请自行下载备份。
+  - 自动上传全部小资产（静态检查报告、离线重建日志、构建信息、SHA256SUMS、baseline、asar 校验、PDF 等）；
+  - 默认**不**通过 GitHub Actions 上传 574 MB 闭包：实测 GitHub runner（美国）→ Gitee 跨区上传 90 MiB 分卷 8 分钟仍未完成，且 Gitee 社区版限制单附件 ≤ 100 MB、每仓库附件总量 ≤ 1 GiB；因此 Gitee 发行版正文自动附带 GitHub Release 闭包与校验文件下载链接；
+  - 如确实需要把闭包也放到 Gitee：在国内网络机器设置 `GITEE_TOKEN` 与 `GITEE_UPLOAD_CLOSURE=1` 运行同一脚本（或在 GitHub 仓库 Variables 设置 `GITEE_UPLOAD_CLOSURE=1` 让 Action 尝试），约 574 MB 会按 90 MiB 分卷为 `*.closure.zst.part-NN`，上传前删除其他 Gitee 发行版的旧闭包分卷以控制 1 GiB 配额；重新拼装：
+    ```bash
+    cat teleagent-3.3.0-x86_64-linux.closure.zst.part-* > teleagent-3.3.0-x86_64-linux.closure.zst
+    unzstd teleagent-3.3.0-x86_64-linux.closure.zst | nix-store --import
+    ```
 - `.github/workflows/sync-gitee-release.yml`：手动 `workflow_dispatch` 输入 tag，可对任意已有 GitHub Release 补同步/重建 Gitee 发行版与附件。
 - 认证：GitHub 仓库环境 `GITEE_TOKEN` 下的 Environment secret `GITEE_TOKEN`（Gitee 私人令牌，需 `projects` 权限）；仓库内不保存任何令牌。
-- 重新拼装闭包：
-  ```bash
-  cat teleagent-3.3.0-x86_64-linux.closure.zst.part-* > teleagent-3.3.0-x86_64-linux.closure.zst
-  unzstd teleagent-3.3.0-x86_64-linux.closure.zst | nix-store --import
-  ```
 - 仅 Git 提交/分支/标签与上述发行版附件会同步；GitHub Actions 运行记录、Issue/PR 等不会同步到 Gitee。
 
 ## 7. 当前 Releases 与 Actions 实测（2026-12-23）

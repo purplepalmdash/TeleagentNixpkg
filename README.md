@@ -196,7 +196,7 @@ GitHub Actions：
 
 - **Releases**：[v3.3.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0)（云端构建，含 Nix 闭包资产）、[v3.2.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0)（归档）
 
-- **Sync to Gitee**：push `main`/`dev/**`/`release/**`/tag `v*` 时通过环境 secret `GITEE_TOKEN` 自动把全部分支与标签推送到 Gitee（`dash1218/teleagent-nixpkg`）；`Release` 工作流完成后同 run 还会把 GitHub Release 的说明与附件同步到 Gitee 发行版（闭包按 90 MiB 分卷，受 Gitee 单附件 ≤100 MB、仓库附件 ≤1 GiB 限制，仅保留最新版本分卷）；也可在 Actions 手动运行 `Sync Release to Gitee` 补同步。
+- **Sync to Gitee**：push `main`/`dev/**`/`release/**`/tag `v*` 时通过环境 secret `GITEE_TOKEN` 自动把全部分支与标签推送到 Gitee（`dash1218/teleagent-nixpkg`）；`Release` 工作流完成后同 run 还会把 GitHub Release 说明与小附件（报告/基线/SHA256SUMS 等）同步到 Gitee 发行版，并在正文附 GitHub 闭包下载链接（Gitee 限制单附件 ≤100 MB、仓库附件 ≤1 GiB；如需把 574 MB 闭包也上传 Gitee，可设 `GITEE_UPLOAD_CLOSURE=1` 在国内网络环境运行 `scripts/sync-gitee-release.py`，按 90 MiB 分卷上传）。
 
 详细流程见 [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md)。
 

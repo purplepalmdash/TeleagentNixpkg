@@ -196,7 +196,7 @@ GitHub Actions:
 
 - **Releases**: [v3.3.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0) (cloud-built with Nix closure asset), [v3.2.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0) (archived)
 
-- **Sync to Gitee**: on push to `main`/`dev/**`/`release/**` or tags `v*`, the environment secret `GITEE_TOKEN` pushes all branches and tags to Gitee (`dash1218/teleagent-nixpkg`); after a Release workflow run, the same run also mirrors the GitHub Release notes and assets to the Gitee release (closure split into 90 MiB parts due to Gitee limits: single attachment <=100 MB, total attachments <=1 GiB per repo, only latest closure parts retained). Use the manual `Sync Release to Gitee` workflow to backfill any existing release.
+- **Sync to Gitee**: on push to `main`/`dev/**`/`release/**` or tags `v*`, the environment secret `GITEE_TOKEN` pushes all branches and tags to Gitee (`dash1218/teleagent-nixpkg`); after a Release workflow run, the same run also mirrors the GitHub Release notes and small assets (reports/baselines/SHA256SUMS etc.) to the Gitee release and links the GitHub closure asset in the notes (Gitee limits: <=100 MB per attachment, <=1 GiB total per repo; to upload the 574 MB closure to Gitee as well, set `GITEE_UPLOAD_CLOSURE=1` and run `scripts/sync-gitee-release.py` from a fast domestic network, splitting it into 90 MiB parts).
 
 See [docs/06-branching-release-ci.md](docs/06-branching-release-ci.md) (Chinese) for details.
 

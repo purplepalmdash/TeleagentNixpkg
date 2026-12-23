@@ -162,6 +162,7 @@ jobs:
       - name: Sync release notes and attachments to Gitee
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_UPLOAD_CLOSURE: ${{ vars.GITEE_UPLOAD_CLOSURE }}
         run: |
           set -euo pipefail
           python3 scripts/sync-gitee-release.py "${{ steps.meta.outputs.tag }}" "${{ steps.meta.outputs.version }}" gitee-assets

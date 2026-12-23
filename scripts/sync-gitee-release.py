@@ -43,6 +43,8 @@ assets_dir = os.path.abspath(assets_dir)
 API = f"https://gitee.com/api/v5/repos/{owner}/{repo}"
 CLOSURE_RE = re.compile(r"^teleagent-.*\.closure\.zst(\.part-\d+)?$")
 PART_SIZE = "90M"
+UPLOAD_CLOSURE = os.environ.get("GITEE_UPLOAD_CLOSURE", "0") == "1"
+GITHUB_REPO = os.environ.get("GITHUB_REPOSITORY", "purplepalmdash/TeleagentNixpkg")
 
 
 def redact(text):
@@ -111,9 +113,26 @@ def release_body():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     p = os.path.join(root, "docs", "releases", f"{version}.md")
     if os.path.exists(p):
-        return open(p, encoding="utf-8").read()
-    return (f"# TeleAgent {version} for NixOS\n\n"
-            f"Cloud-built in GitHub Actions; see {tag} release assets.")
+        body = open(p, encoding="utf-8").read()
+    else:
+        body = (f"# TeleAgent {version} for NixOS\n\n"
+                f"Cloud-built in GitHub Actions; see {tag} release assets.")
+    closure = f"teleagent-{version}-x86_64-linux.closure.zst"
+    gh_base = f"https://github.com/{GITHUB_REPO}/releases/download/{tag}"
+    if not UPLOAD_CLOSURE:
+        body += (
+            "\n\n---\n\n"
+            "### 云端构建闭包下载（GitHub Release）\n\n"
+            "Gitee 社区版限制单个附件 ≤ 100 MB、每仓库附件总量 ≤ 1 GiB，且跨区上传 574 MB 闭包不稳定，"
+            "因此完整的 Nix 闭包保留在 GitHub Release：\n\n"
+            f"- [{closure}]({gh_base}/{closure})\n"
+            f"- [build-info.txt]({gh_base}/build-info.txt)\n"
+            f"- [SHA256SUMS.txt]({gh_base}/SHA256SUMS.txt)\n\n"
+            "如需将完整闭包也保存到国内：可在国内网络机器上设置 `GITEE_TOKEN` 与 "
+            "`GITEE_UPLOAD_CLOSURE=1` 后运行 `scripts/sync-gitee-release.py <tag> <version> <assets_dir>` "
+            "（会按 90 MiB 分卷上传，并替换旧版本的闭包分卷）。"
+        )
+    return body
 
 
 def find_release():
@@ -215,18 +234,20 @@ def main():
 
     existing = {a["name"]: a for a in list_attachments(rid) if isinstance(a, dict) and a.get("name")}
 
-    # 1) Split closure into <=100MB parts (90 MiB chunks)
+    # 1) Split closure into <=100MB parts (90 MiB chunks) only if explicitly enabled
     closure = os.path.join(assets_dir, f"teleagent-{version}-x86_64-linux.closure.zst")
     part_dir = tempfile.mkdtemp(prefix="gitee-closure-parts-")
     closure_files = []
     try:
-        if os.path.isfile(closure):
+        if UPLOAD_CLOSURE and os.path.isfile(closure):
             base = os.path.join(part_dir, os.path.basename(closure) + ".part-")
             subprocess.run(["split", "-b", PART_SIZE, "-d", "-a", "2", closure, base], check=True)
             closure_files = sorted(os.path.join(part_dir, f) for f in os.listdir(part_dir))
-            print(f"== closure split into {len(closure_files)} parts (<= {PART_SIZE} each)")
+            print(f"== closure split into {len(closure_files)} parts (<= {PART_SIZE} each)", flush=True)
+        elif os.path.isfile(closure):
+            print("== closure upload skipped (default); GitHub link added to release notes", flush=True)
         else:
-            print("WARN: closure asset missing in assets dir; only small assets will sync")
+            print("WARN: closure asset missing in assets dir; only small assets will sync", flush=True)
 
         # 2) Delete closure parts belonging to any release (quota + refresh)
         if closure_files:
