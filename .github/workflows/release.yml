@@ -78,7 +78,8 @@ jobs:
           version="${{ steps.meta.outputs.version }}"
           out=$(readlink -f result)
           nix path-info -r "$out" > closure-paths.txt
-          nix-store --export $(cat closure-paths.txt) | zstd -T0 -6 -o "teleagent-${version}-x86_64-linux.closure.zst"
+          # -19 比 -6 小约 12%（3.4.0 实测 771 MB → 678 MB，多用约 5 分钟）；解压仍是 unzstd
+          nix-store --export $(cat closure-paths.txt) | zstd -T0 -19 -o "teleagent-${version}-x86_64-linux.closure.zst"
           ls -lh teleagent-*.closure.zst
           sha256sum "teleagent-${version}-x86_64-linux.closure.zst" static-check-report.txt build-info.txt \
             "tests/baseline-${version}.filelist" "tests/asar-${version}.sha256" > SHA256SUMS.txt
