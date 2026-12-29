@@ -62,10 +62,11 @@
 - 本地操作（提 issue/触发 workflow/发布 Release）使用维护者放在仓库外 `~/.config/teleagent-github/github.pat` 的 fine-grained PAT；仓库内不保存任何 token。
 - Gitee 仅作为代码/分支/tag 镜像（由本地手动 `git push gitee` 同步），不运行 Actions，也不在 Gitee 创建 Release：Gitee 社区版限制单附件 ≤ 100 MB、每仓库附件总量 ≤ 1 GiB，无法承载闭包等 Release 产物；**Release 包与附件统一在 GitHub Releases 下载**（<https://github.com/purplepalmdash/TeleagentNixpkg/releases>）。
 
-## 6. 当前 Releases 与 Actions 实测（2026-12-23）
+## 6. 当前 Releases 与 Actions 实测（2026-12-29）
 
-- `v3.3.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0>（Release 工作流云端构建，闭包资产 574,413,872 B；云端产物路径/NAR 与本地一致）。
+- `v3.4.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.4.0>（Release 工作流云端构建，run 52423819821；云端产物 `/nix/store/8sc6gk0zrawypx74952nsf57mksxrcw5-teleagent-3.4.0`、NAR `sha256-70WUuWpsjGsAn1q26yGtYO/AJqOXbTWYu/RIXXc5NaE=`、闭包 2,102,076,520 B，与本地一致；闭包资产 `teleagent-3.4.0-x86_64-linux.closure.zst` 771,083,474 B）。
+- `v3.3.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0>（历史发布，修复前锚点，闭包资产 574,413,872 B）；`release/3.3` 分支已归档（冻结于 `e80827f`，含 HTML→PDF 修复 #1）。
 - `v3.2.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0>（历史归档，手动补建，附验收报告 PDF 与 3.2 基线）。
-- Actions 实测：`CI`（main/dev/release）success，`Release`（v3.3.0 tag）success，`Upstream Watch`（workflow_dispatch 指定 3.3.0）success。
+- Actions 实测：`CI`（main/dev/release，commit `04e1bda`）success（dev/3.4 run 52423521469、main run 52423818889、release/3.4 run 52423819121）；`Release`（v3.4.0 tag）success；此前 `Release`（v3.3.0 tag）、`Upstream Watch`（workflow_dispatch 指定 3.3.0）均 success。
 
 > AI生成

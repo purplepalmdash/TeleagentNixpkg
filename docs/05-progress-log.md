@@ -380,8 +380,10 @@ RESULT: PASS
 | 测试机切换 | `nixos-rebuild switch --offline` 15.5 s → `/run/current-system/sw/bin/teleagent` 指向 3.4.0；应用（`--password-store=basic`）窗口出现（登录页）；crashpad 子进程 environ 含 `PLAYWRIGHT_NODEJS_PATH` / `PLAYWRIGHT_BROWSERS_PATH` / `LD_LIBRARY_PATH` |
 | HTML→PDF 端到端 | 清空 `~/.html-convert-env` 后用 launcher 环境首次 `convert.sh --format pdf`（PIP_INDEX_URL 用 TUNA）20.3 s 成功：59 KB 报告 HTML → 369,410 字节、2 页 PDF（第 1 页文本 408 字符）；未下载 Chromium（复用缓存中的 ffmpeg-1009） |
 | 附带发现 | 测试机 `~/.config/autostart/teleai-super-agent.desktop` 为 3.2.0 时代残留（应用内「开机自启」写入真实 store 路径，绕过包装脚本且升级后指向旧版本）；已清理并在 README/README_EN FAQ 增加说明 |
+| GitHub Actions CI | `dev/3.4` run 52423521469、`main` run 52423818889、`release/3.4` run 52423819121 **success**（commit `04e1bda`：云端构建 + 静态检查 + flake check） |
+| GitHub Release | [v3.4.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.4.0)（Release run 52423819821 **success**，published 2026-12-29T01:19:36Z）：云端 build-info 与本地锚点一致（OUT `8sc6gk0z…`、NAR `70WUuWps…`、CLOSURE_BYTES `2102076520`）；资产 `teleagent-3.4.0-x86_64-linux.closure.zst` **771,083,474 B**（sha256 `b9e7d61b…`，云端 zstd 版本不同致与本地实测 771,093,832 略有差异）及 static-check-report / rebuild-check / build-info / SHA256SUMS / baseline / asar |
 
 ### 14.4 备注
 
-- 未改动任何既有 Release 与 tag（v3.2.0 / v3.3.0 保持原样）；v3.4.0 Release 由 tag 推送后的 `Release` 工作流在云端构建并发布，闭包资产由工作流上传。
+- 未改动任何既有 Release 与 tag（v3.2.0 / v3.3.0 保持原样）；v3.4.0 Release 由 tag 推送后的 `Release` 工作流在云端构建并发布，闭包资产 771,083,474 B。
 - 后续若上游升级技能依赖的 playwright（超出 1.45.0 的 `chromium-1124`），需同步调整浏览器映射目录。
