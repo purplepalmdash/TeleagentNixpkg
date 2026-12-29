@@ -15,8 +15,9 @@ Highlights per upstream changelog: 2026 annual report with posters, 21-day check
 - Output: `/nix/store/8sc6gk0zrawypx74952nsf57mksxrcw5-teleagent-3.4.0`
 - Derivation: `/nix/store/kqv9kg645wmz72qycrba4wsvpbz8bfci-teleagent-3.4.0.drv`
 - NAR: `sha256-70WUuWpsjGsAn1q26yGtYO/AJqOXbTWYu/RIXXc5NaE=`
-- Sizes: `du` 1.2 GiB; `path-info -Sh` 2.0 GiB; closure 2,102,076,520 bytes; Release asset `closure.zst` 771,083,474 bytes (local `zstd -T0 -6` measurement 771,093,832 bytes)
+- Sizes: `du` 1.2 GiB; `path-info -Sh` 2.0 GiB; closure 2,102,076,520 bytes; Release asset `closure.zst` **678,855,857 bytes** (`zstd -T0 -19`; local measurement 678,437,244 bytes; with `-6` it was 771,083,474 bytes)
 - CI (`dev/3.4` 52423521469, `main` 52423818889, `release/3.4` 52423819121) and Release (run 52423819821) all success; cloud build-info matches local anchors; GitHub Release v3.4.0 published 2026-12-29
+- Release assets re-exported with `zstd -T0 -19` (workflow_dispatch on v3.4.0, run 52434667961 success): closure asset 771,083,474 → 678,855,857 bytes (-12%)
 - `tests/static-check.sh` 10/10 PASS; `tests/repro-build.sh` PASS (online/offline/clean-dir rebuilds + `nix flake check --offline`, 1 m 8 s)
 - Test VM: `nixos-rebuild switch --offline` OK (15.5 s); app launches with launcher env (`--password-store=basic`); clean first-run HTML→PDF 20.3 s (59 KB report HTML → 2-page PDF, 369,410 bytes)
 

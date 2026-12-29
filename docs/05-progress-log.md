@@ -387,3 +387,5 @@ RESULT: PASS
 
 - 未改动任何既有 Release 与 tag（v3.2.0 / v3.3.0 保持原样）；v3.4.0 Release 由 tag 推送后的 `Release` 工作流在云端构建并发布，闭包资产 771,083,474 B。
 - 后续若上游升级技能依赖的 playwright（超出 1.45.0 的 `chromium-1124`），需同步调整浏览器映射目录。
+
+> AI生成
