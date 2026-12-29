@@ -21,7 +21,7 @@
 | 工作流 | 触发 | 做什么 |
 | --- | --- | --- |
 | `.github/workflows/ci.yml` | push（`main`、`dev/**`、`release/**`）、PR、手动 | 云端 `nix build .#teleagent` → `tests/static-check.sh` → `nix flake check --offline` → 上传 `build-info.txt` / `static-check-report.txt` 工件 |
-| `.github/workflows/release.yml` | push tag `v*`、手动 `workflow_dispatch`（输入已有 tag） | 校验 tag 与包版本一致 → 云端构建 → 静态检查 + flake check → 离线 `--rebuild` 复现校验 → 导出 Nix 闭包 `teleagent-<version>-x86_64-linux.closure.zst` → 创建/更新 GitHub Release 并上传产物（闭包、静态检查报告、重建日志、构建信息、SHA256SUMS、基线、asar 校验） |
+| `.github/workflows/release.yml` | push tag `v*`、手动 `workflow_dispatch`（输入已有 tag） | 校验 tag 与包版本一致 → 云端构建 → 静态检查 + flake check → 离线 `--rebuild` 复现校验 → 导出 Nix 闭包 `teleagent-<version>-x86_64-linux.closure.zst`（`zstd -T0 -19`）→ 创建/更新 GitHub Release 并上传产物（闭包、静态检查报告、重建日志、构建信息、SHA256SUMS、基线、asar 校验） |
 | `.github/workflows/upstream-watch.yml` | 每周一 03:17 UTC（cron）、手动 `workflow_dispatch`（可指定版本） | `scripts/check-upstream.sh` 探测官方 CDN 是否有新版本 → 有则创建 `dev/<version>` 分支并运行 `scripts/update.sh <version>`（预取、更新版本/哈希、生成基线、云端构建、静态检查、flake check）→ 提交并自动开 PR；失败时自动开 issue |
 
 ### 云端产物（Release assets）
@@ -64,9 +64,9 @@
 
 ## 6. 当前 Releases 与 Actions 实测（2026-12-29）
 
-- `v3.4.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.4.0>（Release 工作流云端构建，run 52423819821；云端产物 `/nix/store/8sc6gk0zrawypx74952nsf57mksxrcw5-teleagent-3.4.0`、NAR `sha256-70WUuWpsjGsAn1q26yGtYO/AJqOXbTWYu/RIXXc5NaE=`、闭包 2,102,076,520 B，与本地一致；闭包资产 `teleagent-3.4.0-x86_64-linux.closure.zst` 771,083,474 B）。
+- `v3.4.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.4.0>（Release 工作流云端构建，run 52423819821；云端产物 `/nix/store/8sc6gk0zrawypx74952nsf57mksxrcw5-teleagent-3.4.0`、NAR `sha256-70WUuWpsjGsAn1q26yGtYO/AJqOXbTWYu/RIXXc5NaE=`、闭包 2,102,076,520 B，与本地一致；闭包资产 `teleagent-3.4.0-x86_64-linux.closure.zst` 678,855,857 B（`zstd -T0 -19`，run 52434667961 重新导出））。
 - `v3.3.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.3.0>（历史发布，修复前锚点，闭包资产 574,413,872 B）；`release/3.3` 分支已归档（冻结于 `e80827f`，含 HTML→PDF 修复 #1）。
 - `v3.2.0`：<https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.2.0>（历史归档，手动补建，附验收报告 PDF 与 3.2 基线）。
-- Actions 实测：`CI`（main/dev/release，commit `04e1bda`）success（dev/3.4 run 52423521469、main run 52423818889、release/3.4 run 52423819121）；`Release`（v3.4.0 tag）success；此前 `Release`（v3.3.0 tag）、`Upstream Watch`（workflow_dispatch 指定 3.3.0）均 success。
+- Actions 实测：`CI`（main/dev/release，commit `04e1bda`）success（dev/3.4 run 52423521469、main run 52423818889、release/3.4 run 52423819121）；`Release`（v3.4.0 tag，run 52423819821）success；`Release`（workflow_dispatch tag=v3.4.0，run 52434667961，`zstd -19` 重新导出资产）success；此前 `Release`（v3.3.0 tag）、`Upstream Watch`（workflow_dispatch 指定 3.3.0）均 success。
 
 > AI生成

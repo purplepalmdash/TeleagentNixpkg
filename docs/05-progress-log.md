@@ -374,18 +374,46 @@ RESULT: PASS
 | 项目 | 结果 |
 | --- | --- |
 | 构建 | `/nix/store/8sc6gk0zrawypx74952nsf57mksxrcw5-teleagent-3.4.0`（derivation `/nix/store/kqv9kg645wmz72qycrba4wsvpbz8bfci-teleagent-3.4.0.drv`，NAR `sha256-70WUuWpsjGsAn1q26yGtYO/AJqOXbTWYu/RIXXc5NaE=`） |
-| 体积 | `du` 1.2 GiB；`path-info -Sh` 2.0 GiB；闭包 2,102,076,520 字节；`closure.zst`（`zstd -T0 -6`）771,093,832 字节（sha256 `e81d2c30…e9f02`） |
+| 体积 | `du` 1.2 GiB；`path-info -Sh` 2.0 GiB；闭包 2,102,076,520 字节；`closure.zst`：`zstd -T0 -6` 771,093,832 字节、`zstd -T0 -19` 678,437,244 字节（本机实测，见第 15 节） |
 | 静态检查 | 10 项 PASS（基线 5528 项一致、非白名单 0 改动、x86_64 ELF 25 个、白名单 11 个 ELF 被 patchelf、asar 未改动） |
 | 复现性 | `tests/repro-build.sh` PASS（1 m 8 s：在线/离线/干净目录重建 + `nix flake check --offline`） |
 | 测试机切换 | `nixos-rebuild switch --offline` 15.5 s → `/run/current-system/sw/bin/teleagent` 指向 3.4.0；应用（`--password-store=basic`）窗口出现（登录页）；crashpad 子进程 environ 含 `PLAYWRIGHT_NODEJS_PATH` / `PLAYWRIGHT_BROWSERS_PATH` / `LD_LIBRARY_PATH` |
 | HTML→PDF 端到端 | 清空 `~/.html-convert-env` 后用 launcher 环境首次 `convert.sh --format pdf`（PIP_INDEX_URL 用 TUNA）20.3 s 成功：59 KB 报告 HTML → 369,410 字节、2 页 PDF（第 1 页文本 408 字符）；未下载 Chromium（复用缓存中的 ffmpeg-1009） |
 | 附带发现 | 测试机 `~/.config/autostart/teleai-super-agent.desktop` 为 3.2.0 时代残留（应用内「开机自启」写入真实 store 路径，绕过包装脚本且升级后指向旧版本）；已清理并在 README/README_EN FAQ 增加说明 |
 | GitHub Actions CI | `dev/3.4` run 52423521469、`main` run 52423818889、`release/3.4` run 52423819121 **success**（commit `04e1bda`：云端构建 + 静态检查 + flake check） |
-| GitHub Release | [v3.4.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.4.0)（Release run 52423819821 **success**，published 2026-12-29T01:19:36Z）：云端 build-info 与本地锚点一致（OUT `8sc6gk0z…`、NAR `70WUuWps…`、CLOSURE_BYTES `2102076520`）；资产 `teleagent-3.4.0-x86_64-linux.closure.zst` **771,083,474 B**（sha256 `b9e7d61b…`，云端 zstd 版本不同致与本地实测 771,093,832 略有差异）及 static-check-report / rebuild-check / build-info / SHA256SUMS / baseline / asar |
+| GitHub Release | [v3.4.0](https://github.com/purplepalmdash/TeleagentNixpkg/releases/tag/v3.4.0)（Release run 52423819821 **success**，published 2026-12-29T01:19:36Z）：云端 build-info 与本地锚点一致（OUT `8sc6gk0z…`、NAR `70WUuWps…`、CLOSURE_BYTES `2102076520`）；资产 `teleagent-3.4.0-x86_64-linux.closure.zst` 初版 771,083,474 B（`-6`），后以 `zstd -T0 -19` 重新导出为 **678,855,857 B**（sha256 `4f87741c…`；run 52434667961 success）及 static-check-report / rebuild-check / build-info / SHA256SUMS / baseline / asar |
 
 ### 14.4 备注
 
-- 未改动任何既有 Release 与 tag（v3.2.0 / v3.3.0 保持原样）；v3.4.0 Release 由 tag 推送后的 `Release` 工作流在云端构建并发布，闭包资产 771,083,474 B。
+- 未改动任何既有 Release 与 tag（v3.2.0 / v3.3.0 保持原样）；v3.4.0 Release 由 tag 推送后的 `Release` 工作流在云端构建并发布，闭包资产后以 `zstd -T0 -19` 重新导出为 678,855,857 B（见第 15 节）。
 - 后续若上游升级技能依赖的 playwright（超出 1.45.0 的 `chromium-1124`），需同步调整浏览器映射目录。
 
 > AI生成
+
+## 15. 体积评估与 Release 资产改用 zstd -19（2026-12-29）
+
+### 15.1 同口径对比（3.4.0）
+
+| 口径 | 官方 deb | 本仓库 Nix 包 |
+| --- | --- | --- |
+| 压缩文件 | 410,243,500 B（`data.tar.xz`，xz） | `closure.zst`：`-6` 771,083,474 B → `-19` 678,855,857 B（云端资产） |
+| 未压缩内容 | 1,220,985 KiB（dpkg Installed-Size ≈ 1.22 GB） | 闭包 2,102,076,520 B（2.0 GiB）：app 本体 1,252,563,008 B + Nix 运行时依赖 429,087,456 B + playwright-chromium 420,426,056 B |
+
+- app 本体与官方 deb 逐字节一致（基线 5528 项）；`du` 1.2 GiB。
+- 多出的约 0.85 GB 未压缩内容 = ① Nix 系统库闭包 ~409 MB（gtk3 44 MB、systemd 51 MB、icu4c 41.6 MB、glibc 35.6 MB、iso-codes 23.7 MB、systemd-minimal 21.3 MB、xkeyboard-config 11 MB、hwdata 10.6 MB、gcc-lib 10.8 MB 等 153 个 store path；Debian 上由发行版系统库提供、不计入 deb）；② Playwright Chromium（约 420 MB，供 NixOS 离线 HTML→PDF；原 deb 是首次运行联网下载，不计入 deb）。
+- 压缩算法差异：官方用 xz（压缩比 ≈3.0x），此前我们用 zstd -6。
+
+### 15.2 压缩档位实测（3.4.0 闭包导出）
+
+| 方式 | 大小 | 耗时（测试机 8 核） | 备注 |
+| --- | --- | --- | --- |
+| zstd -T0 -6（原） | 771,083,474 B（云端资产） | ~14 s | 原 release 资产 |
+| zstd -T0 -19 | 678,855,857 B（云端）/ 678,437,244 B（本机） | ~5 min | **已采用**：−12%，解压命令仍为 `unzstd` |
+| xz -T0 -6 | 645,834,148 B | ~4.5 min | −16%，但需把导入命令改为 `xz -d` |
+
+### 15.3 改动与结果
+
+- `.github/workflows/release.yml`：`zstd -T0 -6` → `zstd -T0 -19`（commit `2271138`）；原始需求为回应用户「闭包压缩资产约为 deb 包两倍」的体积疑问。
+- 以 `workflow_dispatch tag=v3.4.0` 重跑 Release（run 52434667961 **success**，2026-12-29T02:47:28Z 更新资产）：`teleagent-3.4.0-x86_64-linux.closure.zst` 678,855,857 B，sha256 `4f87741c2d…`；`SHA256SUMS.txt` 已同步；Release 说明按最新文档更新。
+- 文档同步：README/README_EN、CHANGELOG、docs/releases/3.4.0.md、docs/06 资产尺寸。
+- 进一步可选项（未实施）：把 Playwright Chromium 拆为可选输出（默认闭包回到 ~1.68 GB / 压缩后约 0.54 GB 级），HTML→PDF 另装浏览器包；或继续用 xz 压缩资产（再多 −5% 左右）。当前选择保留「零联网开箱可用 PDF」。
