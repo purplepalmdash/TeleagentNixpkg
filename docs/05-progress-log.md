@@ -352,3 +352,36 @@ RESULT: PASS
 > 备注：测试机上原有的 3.3.0 应用实例（旧 `xdamimi…`）在验证时被结束并换为新包启动；应用停在登录页，需重新登录后才能在界面内复测。
 
 > AI生成
+
+## 14. 3.4.0 更新（2026-12-29）
+
+### 14.1 上游与变化
+
+- 官方 `TeleAgent-3.4.0-amd64.deb`（410,243,500 字节，sha256 `6c4c96a640165ce1b9466bd7fdc12c08cffadaf0f1824e90d01dc6c67a524460`，SRI `sha256-bEyWpkAWXOG5RmvX/cEsCM/62vDxgk6Q0B3GxnpSRGA=`）；CDN `https://cdn01.teleai.com.cn/packages/3.4.0/TeleAgent-3.4.0-amd64.deb` 可取，与用户提供的本地 `/home/test/TeleAgent-3.4.0-amd64.deb` 内容一致（sha256 相同）。
+- 更新纪要（<https://www.teleai.com.cn/doc/YMP2z8La01W7T5qIHEww/vl1kQ5tUwikhl5urqiuD>）：上线 2026 年度报告（专属海报）、21 天提效打卡（桌面端 3.4.0+ / 网页 / 移动端 1.2.0+ 三端同步）、上下文管理入口优化（查看组成明细）；技能搜索（名称/描述/开发者，按相关度）与排行榜（开发者榜/飙升榜/实力榜）优化；上新 15 个专家（创新创业、课程准备、智慧芽专利与法务等）与 19 款连接器（天眼查、法大大睿契、189 邮箱等）。
+- 包内对比 3.3.0：基线 5510 → 5528（+21 / -3）；新增 `html-generator/scripts/count_words.py`、`values.json`，`teleagent-assistant` 的 `rd-code/*`、`interactive-html-*` 参考与 `scenario-specs.md` 等；移除 `teleagent-assistant/modules/teleagent-self-repair/` 的 `SKILL.md` 与 `fix-proxy.{sh,ps1}`；大量技能脚本/参考资料更新；`app.asar` 273,496,734 字节（哈希 `b4a7bce4…`）；主程序 `teleagent` 220,934,632 字节；运行时不变（Electron 43.1.0 / Python 3.12.13 / Node 24.18.0）；`html-generator`/`pdf`/`docx` 依赖仍锁定 `playwright==1.45.0`，`convert.sh` 仅注释变化（仍为 CRLF），`chromium-1124` 映射继续有效。
+
+### 14.2 执行与适配
+
+- `scripts/update.sh 3.4.0`：
+  - 第一次运行在 `sed` 步骤失败：SRI base64 中含 `/`，而脚本用 `/` 作 `sed` 分隔符（`unknown option to 's'`）；已把 `scripts/update.sh` 改为 `|` 分隔符后重跑成功（脚本按设计已回滚 default.nix 与基线）。
+  - 更新 version / hash；生成 `tests/baseline-3.4.0.filelist`（5528 项：826 目录 / 4691 文件 / 11 软链）与 `tests/asar-3.4.0.sha256`（`b4a7bce4adc6ffb302e10b7ec193f136cf70161c300e0d23b4a3b2b812cefc05`）；构建、静态检查 10/10 PASS、`nix flake check --offline` PASS（1 m 7 s）。
+  - 白名单 / autoPatchelf / 启动器无需改动（x86_64 ELF 25 个、白名单 11 个，T01/T20–T26 全部 PASS）。
+- 分支与发布：开发分支 `dev/3.4`；合入 `main` 并新建 `release/3.4`、tag `v3.4.0`；`release/3.3` 归档（冻结于 `e80827f`，含 HTML→PDF 修复 #1；tag `v3.3.0` 保持修复前发布点）。
+
+### 14.3 验证结果
+
+| 项目 | 结果 |
+| --- | --- |
+| 构建 | `/nix/store/8sc6gk0zrawypx74952nsf57mksxrcw5-teleagent-3.4.0`（derivation `/nix/store/kqv9kg645wmz72qycrba4wsvpbz8bfci-teleagent-3.4.0.drv`，NAR `sha256-70WUuWpsjGsAn1q26yGtYO/AJqOXbTWYu/RIXXc5NaE=`） |
+| 体积 | `du` 1.2 GiB；`path-info -Sh` 2.0 GiB；闭包 2,102,076,520 字节；`closure.zst`（`zstd -T0 -6`）771,093,832 字节（sha256 `e81d2c30…e9f02`） |
+| 静态检查 | 10 项 PASS（基线 5528 项一致、非白名单 0 改动、x86_64 ELF 25 个、白名单 11 个 ELF 被 patchelf、asar 未改动） |
+| 复现性 | `tests/repro-build.sh` PASS（1 m 8 s：在线/离线/干净目录重建 + `nix flake check --offline`） |
+| 测试机切换 | `nixos-rebuild switch --offline` 15.5 s → `/run/current-system/sw/bin/teleagent` 指向 3.4.0；应用（`--password-store=basic`）窗口出现（登录页）；crashpad 子进程 environ 含 `PLAYWRIGHT_NODEJS_PATH` / `PLAYWRIGHT_BROWSERS_PATH` / `LD_LIBRARY_PATH` |
+| HTML→PDF 端到端 | 清空 `~/.html-convert-env` 后用 launcher 环境首次 `convert.sh --format pdf`（PIP_INDEX_URL 用 TUNA）20.3 s 成功：59 KB 报告 HTML → 369,410 字节、2 页 PDF（第 1 页文本 408 字符）；未下载 Chromium（复用缓存中的 ffmpeg-1009） |
+| 附带发现 | 测试机 `~/.config/autostart/teleai-super-agent.desktop` 为 3.2.0 时代残留（应用内「开机自启」写入真实 store 路径，绕过包装脚本且升级后指向旧版本）；已清理并在 README/README_EN FAQ 增加说明 |
+
+### 14.4 备注
+
+- 未改动任何既有 Release 与 tag（v3.2.0 / v3.3.0 保持原样）；v3.4.0 Release 由 tag 推送后的 `Release` 工作流在云端构建并发布，闭包资产由工作流上传。
+- 后续若上游升级技能依赖的 playwright（超出 1.45.0 的 `chromium-1124`），需同步调整浏览器映射目录。

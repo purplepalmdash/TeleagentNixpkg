@@ -7,13 +7,13 @@
 | `main` | 最新稳定交付 | 只包含已验证版本；与最新 Release tag 对齐 |
 | `dev/<version>` | 某个上游版本的开发分支 | 每次上游发布新版本由 `Upstream Watch` 自动创建（或手动 `git checkout -b dev/3.4`）；完成构建/静态检查/冒烟后合并到 `main` |
 | `release/<major.minor>` | 交付分支（按上游次版本线归档） | 已验证的交付快照；例如 `release/3.2`（已归档）、`release/3.3`；只做安全/打包修复，不跨版本混入新上游 |
-| tags `v<version>` | 发布点 | 例如 `v3.2.0`、`v3.3.0`；tag 指向的提交必须与 `pkgs/teleagent/default.nix` 版本一致；推送 tag 触发 `Release` 工作流 |
+| tags `v<version>` | 发布点 | 例如 `v3.2.0`、`v3.3.0`、`v3.4.0`；tag 指向的提交必须与 `pkgs/teleagent/default.nix` 版本一致；推送 tag 触发 `Release` 工作流 |
 
 当前状态：
 
 - `v3.2.0`：tag 指向 3.2.0 提交，交付分支 `release/3.2`（已归档）。
-- `v3.3.0`：tag 指向 3.3.0 提交，交付分支 `release/3.3`，`main` 同步指向 3.3.0。
-- `main` 与 `release/3.3` 在发布后包含 HTML→PDF（Playwright）修复（Issue #1，见 `docs/05-progress-log.md` 第 13 节）；tag `v3.3.0` 仍指向修复前发布点。
+- `v3.3.0`：tag 指向 3.3.0 提交；交付分支 `release/3.3` 已归档（冻结于 `e80827f`，包含发布后 HTML→PDF（Playwright）修复 Issue #1，见 `docs/05-progress-log.md` 第 13 节；tag `v3.3.0` 仍指向修复前发布点）。
+- `v3.4.0`：tag 指向 3.4.0 提交，交付分支 `release/3.4`，`main` 同步指向 3.4.0（2026-12-29）。
 - 未来版本：`dev/<version>` 验证通过后合并到 `main`，从 `main` 创建 `release/<major.minor>`，并打 tag `v<version>`。
 
 ## 2. GitHub Actions 工作流
@@ -49,8 +49,8 @@
 2. `git merge` 到 `main`，从 `main` 创建/更新 `release/<major.minor>`；
 3. `git tag -a v<version> -m "TeleAgent <version> (NixOS)"` 并推送 tag：
    ```bash
-   git push origin main release/3.3 v3.3.0
-   git push gitee  main release/3.3 v3.3.0
+   git push origin main release/3.4 v3.4.0
+   git push gitee  main release/3.4 v3.4.0
    ```
 4. 等待 `Release` 工作流完成（或 Actions 页面手动 `workflow_dispatch` 输入 tag 重跑）。
 

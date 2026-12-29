@@ -1,5 +1,24 @@
 # Changelog
 
+## v3.4.0 — 2026-12-29
+
+Upstream: `TeleAgent-3.4.0-amd64.deb` (410,243,500 bytes, sha256 `6c4c96a640165ce1b9466bd7fdc12c08cffadaf0f1824e90d01dc6c67a524460`).
+Highlights per upstream changelog: 2026 annual report with posters, 21-day check-in (desktop 3.4.0+ / web / mobile 1.2.0+), context-management details; skill search & ranking rework; 15 new experts (incl. 创新创业, 课程准备, 智慧芽专利与法务) and 19 new connectors (天眼查, 法大大睿契, 189邮箱 …).
+
+### Packaging
+- Bump package version/hash to 3.4.0 (SRI `sha256-bEyWpkAWXOG5RmvX/cEsCM/62vDxgk6Q0B3GxnpSRGA=`); fix `scripts/update.sh` sed delimiter (SRI base64 may contain `/`, which broke the in-place replacement).
+- New baseline `tests/baseline-3.4.0.filelist` (5528 entries: 826 dirs / 4691 files / 11 symlinks; +21 / -3 vs 3.3.0) and `tests/asar-3.4.0.sha256` (`b4a7bce4adc6ffb302e10b7ec193f136cf70161c300e0d23b4a3b2b812cefc05`).
+- No whitelist / autoPatchelf / launcher changes needed (25 x86_64 ELFs scanned, 11 patched); runtime unchanged (Electron 43.1.0, Python 3.12.13, Node 24.18.0); skills still pin `playwright==1.45.0`, so the `chromium-1124` Playwright mapping is unchanged.
+- Branches: `release/3.3` archived (frozen at `e80827f`; tag `v3.3.0` unchanged); new `release/3.4` + tag `v3.4.0`; `main` points to 3.4.0.
+
+### Verification anchors
+- Output: `/nix/store/8sc6gk0zrawypx74952nsf57mksxrcw5-teleagent-3.4.0`
+- Derivation: `/nix/store/kqv9kg645wmz72qycrba4wsvpbz8bfci-teleagent-3.4.0.drv`
+- NAR: `sha256-70WUuWpsjGsAn1q26yGtYO/AJqOXbTWYu/RIXXc5NaE=`
+- Sizes: `du` 1.2 GiB; `path-info -Sh` 2.0 GiB; closure 2,102,076,520 bytes; `closure.zst` 771,093,832 bytes
+- `tests/static-check.sh` 10/10 PASS; `tests/repro-build.sh` PASS (online/offline/clean-dir rebuilds + `nix flake check --offline`, 1 m 8 s)
+- Test VM: `nixos-rebuild switch --offline` OK (15.5 s); app launches with launcher env (`--password-store=basic`); clean first-run HTML→PDF 20.3 s (59 KB report HTML → 2-page PDF, 369,410 bytes)
+
 ## v3.3.0 — 2026-12-23
 
 Upstream: `TeleAgent-3.3.0-amd64.deb` (443,726,744 bytes, sha256 `7dc0a79d2c85250684374da7709758dfb90117d31fb7ef4b5a667fbba428c818`).

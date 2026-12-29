@@ -47,8 +47,9 @@ echo "   hash=$hash"
 echo "   deb=${deb:-<storePath not reported; baseline will be skipped if missing>}"
 
 echo "== [2/6] 更新 pkgs/teleagent/default.nix 的 version 与 hash"
-sed -i -E "s/^([[:space:]]*version = \")[^\"]+(\";)/\1${version}\2/" "$default_nix"
-sed -i -E "s/^([[:space:]]*hash = \")[^\"]+(\";)/\1${hash}\2/" "$default_nix"
+# 用 | 作 sed 分隔符：SRI 哈希（base64）里可能包含 /，不能用 / 作分隔符
+sed -i -E "s|^([[:space:]]*version = \")[^\"]+(\";)|\1${version}\2|" "$default_nix"
+sed -i -E "s|^([[:space:]]*hash = \")[^\"]+(\";)|\1${hash}\2|" "$default_nix"
 if ! grep -q "^[[:space:]]*version = \"${version}\";" "$default_nix" || ! grep -q "^[[:space:]]*hash = \"${hash}\";" "$default_nix"; then
   echo "update.sh: default.nix 中 version/hash 替换校验失败" >&2
   exit 1

@@ -15,11 +15,11 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "teleagent";
-  version = "3.3.0";
+  version = "3.4.0";
 
   src = fetchurl {
     url = "https://cdn01.teleai.com.cn/packages/${finalAttrs.version}/TeleAgent-${finalAttrs.version}-amd64.deb";
-    hash = "sha256-fcCnnSyFJQaEN02ncJdY37kBF9Mft+9LWmZ/u6QoyBg=";
+    hash = "sha256-bEyWpkAWXOG5RmvX/cEsCM/62vDxgk6Q0B3GxnpSRGA=";
   };
 
   nativeBuildInputs = [ dpkg autoPatchelfHook ];
